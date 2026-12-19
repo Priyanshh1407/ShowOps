@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+
+# environment / secrets
+.env
+.env.*
+!.env.example
+
+# build output
+dist/
+build/
+client/dist/
+
+# test + coverage
+coverage/
+.cache/
+
+# logs
+logs/
+*.log
+npm-debug.log*
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# private build spec (keep out of the public repo)
+SPEC.pdf
