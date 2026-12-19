@@ -3,6 +3,11 @@ const cors = require('cors');
 const morgan = require('morgan');
 
 const healthRoutes = require('./routes/health');
+const showRoutes = require('./routes/shows');
+const equipmentRoutes = require('./routes/equipment');
+const cueRoutes = require('./routes/cues');
+const runbookRoutes = require('./routes/runbooks');
+const incidentRoutes = require('./routes/incidents');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -14,6 +19,8 @@ app.use(express.json({ limit: '100kb' }));
 if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 
 app.use('/api/health', healthRoutes);
+// Each router declares its full paths (e.g. /shows/:id/equipment and /equipment/:id).
+app.use('/api', showRoutes, equipmentRoutes, cueRoutes, runbookRoutes, incidentRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

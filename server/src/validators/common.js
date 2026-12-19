@@ -6,4 +6,7 @@ const INVALID_ID_MESSAGE = 'Invalid id';
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, INVALID_ID_MESSAGE);
 
-module.exports = { objectId, INVALID_ID_MESSAGE };
+// For every route with an :id path parameter.
+const idParams = z.object({ id: objectId });
+
+module.exports = { objectId, idParams, INVALID_ID_MESSAGE };

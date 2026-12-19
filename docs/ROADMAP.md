@@ -8,8 +8,8 @@ Each phase ends with a commit on `main` so Code0's index stays current.
 | 0. Setup                | Done   | Monorepo, root scripts, ESLint + Prettier                 |
 | 1. Foundations          | Done   | `/api/health` returns DB status, health test green        |
 | 2. Seed + engine        | Done   | Worked examples 1, 3, 4, 5, 6 green                       |
-| 3. APIs + state machine | Next   | Lifecycle works through Supertest                         |
-| 4. Backup feature       |        | FOH-CON example shows backup (adds `backup` to Equipment) |
+| 3. APIs + state machine | Done   | Lifecycle works through Supertest                         |
+| 4. Backup feature       | Next   | FOH-CON example shows backup (adds `backup` to Equipment) |
 | 5. Frontend             |        | Demo script runs in the browser                           |
 | 6. Report + metrics     |        | Report matches hand calculation                           |
 | 7. Test, explain, ship  |        | README, screenshots, submission                           |

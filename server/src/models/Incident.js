@@ -38,6 +38,7 @@ const incidentSchema = new mongoose.Schema({
     nextAffectedCue: Number,
     secondsUntilImpact: Number,
     backupSuggested: String,
+    reasons: [String], // the engine's plain-language lines, shown on the incident page
   },
   // Embedded: always read with its incident and stays small.
   timeline: [
