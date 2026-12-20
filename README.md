@@ -297,6 +297,14 @@ What an AI code reviewer was good for, and where it confidently got things wrong
 
 Code0 was used as a reviewer rather than an author, and each of its claims was checked against the source. The complete log with screenshots is in [docs/code0/LOG.md](docs/code0/LOG.md).
 
+**What Code0 sees in this repository:**
+
+| Git Tree: history, phase by phase           | Code Graph: server                                     | Code Graph: client                                            |
+| ------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------- |
+| ![git tree](docs/code0/phase7-git-tree.png) | ![server code graph](docs/code0/phase7-code-graph.png) | ![client code graph](docs/code0/phase7-code-graph-client.png) |
+
+The server graph shows the layering from the outside: `app.js` fans out to the routes, and the services (`incidentService`, `showService`, `equipmentService`) are the busiest nodes because every rule runs through them. The client graph is denser, centred on `App.jsx`, the shared `ui.jsx` and `lib.js`, and the `api.js` module that all server calls go through.
+
 - **Layering confirmed, one fact invented.** The function graph matched the intended route, controller, service and engine structure. It also reported a collection named `equipments`, which does not exist (Mongoose does not pluralise "equipment"), and an engine dependency that is not in the code.
 - **A read-only question prevented a bug.** Before the `backup` field was added, Code0 identified every use of `Equipment` and found the dangling-reference risk on delete. It also wrongly predicted a change in seed count and broken existing tests.
 - **A planned refactor.** It extracted duplicated blast-radius loading into one helper, but also committed unrelated documentation in the same commit, which was split before pushing.
