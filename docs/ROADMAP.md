@@ -3,24 +3,25 @@
 Phases 0–7 follow the build spec. Phase 8 (deploy) was added on top of it.
 Each phase ends with a commit on `main` so Code0's index stays current.
 
-| Phase                   | Status      | Done when                                                                              |
-| ----------------------- | ----------- | -------------------------------------------------------------------------------------- |
-| 0. Setup                | Done        | Monorepo, root scripts, ESLint + Prettier                                              |
-| 1. Foundations          | Done        | `/api/health` returns DB status, health test green                                     |
-| 2. Seed + engine        | Done        | Worked examples 1, 3, 4, 5, 6 green                                                    |
-| 3. APIs + state machine | Done        | Lifecycle works through Supertest                                                      |
-| 4. Backup feature       | Done        | FOH-CON example shows backup (adds `backup` to Equipment)                              |
-| 4b. Arena-scale show    | Done        | Second seed show (~300 items, 150 cues) and a performance test                         |
-| 5. Frontend             | Done        | Demo script runs in the browser                                                        |
-| 6. Report + metrics     | Done        | Report matches hand calculation (fixed-time tests)                                     |
-| 7. Test, explain, ship  | Mostly done | README, BUGS.md, manual testing guide, demo GIF; Code0 screenshots and submission left |
-| 8. Deploy               |             | Public demo URL works from a fresh browser                                             |
+| Phase                   | Status | Done when                                                                        |
+| ----------------------- | ------ | -------------------------------------------------------------------------------- |
+| 0. Setup                | Done   | Monorepo, root scripts, ESLint + Prettier                                        |
+| 1. Foundations          | Done   | `/api/health` returns DB status, health test green                               |
+| 2. Seed + engine        | Done   | Worked examples 1, 3, 4, 5, 6 green                                              |
+| 3. APIs + state machine | Done   | Lifecycle works through Supertest                                                |
+| 4. Backup feature       | Done   | FOH-CON example shows backup (adds `backup` to Equipment)                        |
+| 4b. Arena-scale show    | Done   | Second seed show (~300 items, 150 cues) and a performance test                   |
+| 5. Frontend             | Done   | Demo script runs in the browser                                                  |
+| 6. Report + metrics     | Done   | Report matches hand calculation (fixed-time tests)                               |
+| 7. Test, explain, ship  | Done   | README, BUGS.md, manual testing guide, in-app Guide, demo GIF, Code0 screenshots |
+| 8. Deploy               |        | Public demo URL works from a fresh browser                                       |
 
 ## Deviations from the spec's data model
 
 Both are additive and optional, so the spec's examples and tests are unaffected. Mention them in the README.
 
 - `Incident.blastRadius.reasons[]`: the engine's plain-language lines are kept in the incident snapshot, so the incident page and report show what the crew saw.
+- `liveRadius` on open incidents (not stored): the same engine run on the rig as it is now, computed when an incident is read. The saved `blastRadius` stays a frozen snapshot, as the spec says.
 - `Equipment.position { x, y }` and `Equipment.zone`: where an item sits on the stage plan (x 0-100 across, y 0-100 from the back wall to FOH) and what it hangs on ("Truss 2", "FOH"). Both default to `null`. They feed the Stage plan page only; the blast-radius engine ignores them.
 
 ## Phase 8 — Deploy
@@ -36,7 +37,7 @@ Steps:
    health check path `/api/health`. Env vars: `MONGODB_URI`, `CLIENT_ORIGIN`
    (the client's production URL). `PORT` is provided by Render.
 3. Run the seed once against Atlas: `MONGODB_URI=<atlas uri> npm run seed`.
-4. Client: build `npm run build`, output `dist`, env `VITE_API_URL=<render url>/api`.
+4. Client: build `npm run build`, output `dist`, env `VITE_API_URL=<render url>/api`. The SPA rewrite is already in place (`client/vercel.json` for Vercel, `client/public/_redirects` for Netlify).
    Add an SPA rewrite (all paths → `/index.html`) so React Router deep links work.
 5. Smoke test: run the demo script against the live URLs; add the link to the README.
 

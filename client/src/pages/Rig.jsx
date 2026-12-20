@@ -4,10 +4,11 @@ import { Background, Controls, Handle, Position, ReactFlow } from '@xyflow/react
 import '@xyflow/react/dist/style.css';
 import { api } from '../api.js';
 import { useApi } from '../hooks/useApi.js';
-import { ACTIVE_STATUSES } from '../lib.js';
-import { EmptyState, ErrorPanel } from '../components/ui.jsx';
+import { ACTIVE_STATUSES, radiusOf } from '../lib.js';
+import { Btn, EmptyState, ErrorPanel } from '../components/ui.jsx';
 import { PageLoader } from '../components/Loader.jsx';
 import LogIncidentModal from '../components/LogIncidentModal.jsx';
+import { useEquipmentEditor } from '../hooks/useEquipmentEditor.jsx';
 import ItemPanel from '../components/ItemPanel.jsx';
 
 const TIERS = ['POWER', 'CONSOLE', 'DMX', 'DIMMERS · PROCESSORS', 'FIXTURES · WALLS · AMPS'];
@@ -79,7 +80,7 @@ function RigNode({ data }) {
       title={`${data.code} · ${data.name}`}
       className={`num cursor-pointer border text-center ${small ? 'w-[66px] py-[2px] text-[10px]' : 'w-[110px] py-1.5 text-[11px]'} ${STATE_CLASS[data.state]} ${
         data.selected ? 'outline-2 outline-offset-2 outline-paper' : ''
-      } ${data.state === 'failed' ? 'blink' : ''}`}
+      } ${data.powered ? 'ring-1 ring-paper' : ''} ${data.dim ? 'opacity-30' : ''} ${data.state === 'failed' ? 'blink' : ''}`}
     >
       <Handle type="target" position={Position.Left} style={{ opacity: 0 }} isConnectable={false} />
       {data.code}
@@ -113,12 +114,19 @@ export default function Rig() {
     { pollMs: 5000 },
   );
 
+  const editor = useEquipmentEditor({
+    show: data?.show,
+    equipment: data?.equipment || [],
+    refetch,
+    select: setSelectedId,
+  });
+
   const graph = useMemo(() => {
     if (!data) return null;
     const { equipment, incidents } = data;
     const active = incidents.filter((i) => ACTIVE_STATUSES.includes(i.status));
-    const affected = new Set(active.flatMap((i) => i.blastRadius?.affectedEquipment || []));
-    const backups = new Set(active.map((i) => i.blastRadius?.backupSuggested).filter(Boolean));
+    const affected = new Set(active.flatMap((i) => radiusOf(i)?.affectedEquipment || []));
+    const backups = new Set(active.map((i) => radiusOf(i)?.backupSuggested).filter(Boolean));
     const { pos } = layout(equipment);
     const small = equipment.length > 60;
     const stateOf = (e) =>
@@ -129,6 +137,21 @@ export default function Rig() {
           : backups.has(e.code)
             ? 'backup'
             : 'ok';
+
+    // Selecting a power source lights up everything downstream of it and dims the rest.
+    const byId = new Map(equipment.map((e) => [e._id, e]));
+    const selected = byId.get(selectedId);
+    const downstream = new Set();
+    if (selected) {
+      const stack = [...selected.feeds];
+      while (stack.length) {
+        const id = stack.pop();
+        if (downstream.has(id)) continue;
+        downstream.add(id);
+        byId.get(id)?.feeds.forEach((c) => stack.push(c));
+      }
+    }
+    const focus = downstream.size > 0;
 
     const nodes = equipment.map((e) => ({
       id: e._id,
@@ -141,6 +164,8 @@ export default function Rig() {
         state: stateOf(e),
         small: small && tierOf(e) === 4,
         selected: e._id === selectedId,
+        powered: downstream.has(e._id),
+        dim: focus && e._id !== selectedId && !downstream.has(e._id),
       },
     }));
 
@@ -154,15 +179,20 @@ export default function Rig() {
     equipment.forEach((e) =>
       e.feeds.forEach((child) => {
         const hot = down.has(e._id) && down.has(child);
-        if (many && !hot) return; // 300+ faint lines are noise; show only the failure path
+        const powers = focus && (e._id === selectedId || downstream.has(e._id));
+        if (many && !hot && !powers) return; // 300+ faint lines are noise; show only the failure path
         edges.push({
           id: `${e._id}-${child}`,
           source: e._id,
           target: child,
-          style: hot
-            ? { stroke: '#ffa21f', strokeWidth: 1.6 }
-            : { stroke: '#3a4048', strokeWidth: 1 },
-          zIndex: hot ? 1 : 0,
+          style: powers
+            ? { stroke: '#ece6d8', strokeWidth: 1.8 }
+            : focus
+              ? { stroke: '#262b31', strokeWidth: 1, opacity: 0.5 }
+              : hot
+                ? { stroke: '#ffa21f', strokeWidth: 1.6 }
+                : { stroke: '#3a4048', strokeWidth: 1 },
+          zIndex: powers ? 2 : hot ? 1 : 0,
         });
       }),
     );
@@ -194,19 +224,22 @@ export default function Rig() {
             Rig plot
           </h1>
         </div>
-        <div className="num flex gap-5 text-xs text-dim">
-          <span>
-            <i className="mr-1.5 inline-block h-2.5 w-2.5 border border-crit bg-crit/30" />
-            failed
-          </span>
-          <span>
-            <i className="mr-1.5 inline-block h-2.5 w-2.5 border border-warn bg-warn/20" />
-            affected
-          </span>
-          <span>
-            <i className="mr-1.5 inline-block h-2.5 w-2.5 border border-dashed border-ok" />
-            suggested backup
-          </span>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <Btn onClick={editor.openAdd}>Add equipment</Btn>
+          <div className="num flex gap-5 text-xs text-dim">
+            <span>
+              <i className="mr-1.5 inline-block h-2.5 w-2.5 border border-crit bg-crit/30" />
+              failed
+            </span>
+            <span>
+              <i className="mr-1.5 inline-block h-2.5 w-2.5 border border-warn bg-warn/20" />
+              affected
+            </span>
+            <span>
+              <i className="mr-1.5 inline-block h-2.5 w-2.5 border border-dashed border-ok" />
+              suggested backup
+            </span>
+          </div>
         </div>
       </div>
 
@@ -255,6 +288,9 @@ export default function Rig() {
             equipment={equipment}
             incident={incidentFor(selected)}
             onLog={() => setLogging(true)}
+            onEdit={() => editor.openEdit(selected)}
+            onSwap={() => editor.openSwap(selected)}
+            onRemove={() => editor.remove(selected)}
           />
         ) : (
           <aside className="panel text-sm text-dim">
@@ -265,6 +301,8 @@ export default function Rig() {
           </aside>
         )}
       </div>
+
+      {editor.modal}
 
       {logging && selected && (
         <LogIncidentModal

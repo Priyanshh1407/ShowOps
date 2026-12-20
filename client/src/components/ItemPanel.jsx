@@ -2,11 +2,39 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { FAILURE_MODES, defaultMode } from '../lib.js';
+import { CUE_TYPES } from '../equipmentOps.js';
 import { Btn, Tape } from './ui.jsx';
 import { Preview } from './LogIncidentModal.jsx';
 
+// Turns the server's IN_USE details into a sentence that says what to fix.
+function inUseText(err, code) {
+  const d = err.details;
+  if (err.code !== 'IN_USE' || !d) return err.message;
+  const why = [];
+  if (d.cues?.length)
+    why.push(
+      `it is a fixture in cue ${d.cues.join(', ')} (remove it from those cues on the Cues page)`,
+    );
+  if (d.backupFor?.length)
+    why.push(`it is the backup for ${d.backupFor.join(', ')} (clear that backup first)`);
+  if (d.openIncidents) why.push('it has an open incident (finish the incident first)');
+  return `Cannot remove ${code}: ${why.join('; ')}.`;
+}
+
 // Side panel for one selected piece of kit: where it is, what feeds it, a what-if preview, and a way to log it.
-export default function ItemPanel({ show, item, equipment, incident, onLog }) {
+export default function ItemPanel({
+  show,
+  item,
+  equipment,
+  incident,
+  onLog,
+  onEdit,
+  onRemove,
+  onSwap,
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState(null);
   const [mode, setMode] = useState(defaultMode(item.type));
   const [preview, setPreview] = useState({ loading: true });
   const backup = equipment.find((e) => e._id === item.backup);
@@ -89,6 +117,45 @@ export default function ItemPanel({ show, item, equipment, incident, onLog }) {
       >
         {item.status === 'failed' ? 'Already failed' : 'Log incident…'}
       </Btn>
+      {onSwap && CUE_TYPES.includes(item.type) && (
+        <Btn className="mt-2 w-full" onClick={onSwap}>
+          Swap in cues…
+        </Btn>
+      )}
+      {onEdit && (
+        <div className="mt-2 grid grid-cols-2 gap-2 border-t border-rule pt-3">
+          <Btn onClick={onEdit}>Edit</Btn>
+          {confirming ? (
+            <Btn
+              variant="danger"
+              busy={removing}
+              busyLabel="Removing…"
+              onClick={async () => {
+                setRemoving(true);
+                setRemoveError(null);
+                try {
+                  await onRemove();
+                } catch (err) {
+                  setRemoveError(err);
+                  setRemoving(false);
+                  setConfirming(false);
+                }
+              }}
+            >
+              Confirm remove
+            </Btn>
+          ) : (
+            <Btn variant="danger" onClick={() => setConfirming(true)}>
+              Remove
+            </Btn>
+          )}
+        </div>
+      )}
+      {removeError && (
+        <p className="enter mt-3 border border-crit/60 bg-crit/10 p-3 text-xs" role="alert">
+          {inUseText(removeError, item.code)}
+        </p>
+      )}
     </aside>
   );
 }

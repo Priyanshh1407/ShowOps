@@ -1,11 +1,11 @@
 import { Route, Routes } from 'react-router-dom';
 import Shell from './components/Shell.jsx';
-import Home from './pages/Home.jsx';
 import Shows from './pages/Shows.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Cues from './pages/Cues.jsx';
 import Rig from './pages/Rig.jsx';
 import Stage from './pages/Stage.jsx';
+import Guide from './pages/Guide.jsx';
 import Report from './pages/Report.jsx';
 import IncidentPage from './pages/Incident.jsx';
 import { EmptyState } from './components/ui.jsx';
@@ -29,8 +29,9 @@ export default function App() {
         <Route path="cues" element={<Cues />} />
       </Route>
       <Route element={<Shell />}>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<Shows />} />
         <Route path="/shows" element={<Shows />} />
+        <Route path="/guide" element={<Guide />} />
         <Route path="/incidents/:id" element={<IncidentPage />} />
         <Route
           path="*"

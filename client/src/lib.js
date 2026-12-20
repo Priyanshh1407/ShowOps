@@ -27,6 +27,10 @@ export const FAILURE_MODES = [
   { id: 'signal_loss', label: 'Signal loss' },
   { id: 'overheat', label: 'Overheat' },
 ];
+// What an open incident takes down right now (recomputed from the current rig), falling back to the
+// frozen record from detection for incidents that are worked around or finished.
+export const radiusOf = (incident) => incident.liveRadius || incident.blastRadius;
+
 export const modeLabel = (id) => FAILURE_MODES.find((m) => m.id === id)?.label ?? id;
 
 // The failure that most often happens to each kind of kit, used as the picker's default.

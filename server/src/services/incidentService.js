@@ -6,9 +6,53 @@ const { transition, OPEN_STATUSES, TRANSITIONS } = require('../engine/incidentSt
 const { getShowOr404 } = require('./showService');
 const { assertRefsInShow } = require('./equipmentService');
 const { computeForShow } = require('./blastRadiusService');
+const Cue = require('../models/Cue');
+const { computeBlastRadius } = require('../engine/blastRadius');
 const runbookService = require('./runbookService');
 
 const SEVERITY_RANK = { SEV1: 0, SEV2: 1, SEV3: 2 };
+
+// Incidents that are still damaging cues (a mitigated one has been worked around).
+const LIVE_STATUSES = ['detected', 'acknowledged', 'mitigating'];
+
+// The blast radius saved on an incident is a frozen record of what the crew saw (the spec says it is
+// never recomputed). `liveRadius` is the same calculation run again on the rig as it is right now,
+// so a light plugged in after the failure, or a cue edited since, is reflected. Computed on read, so
+// it can never be stale, and the rig is loaded once for all open incidents.
+async function attachLiveRadius(show, incidents) {
+  const open = incidents.filter((i) => LIVE_STATUSES.includes(i.status));
+  if (!open.length) return incidents.map((i) => ({ ...i, liveRadius: null }));
+
+  const [equipment, cues] = await Promise.all([
+    Equipment.find({ showId: show._id }).lean(),
+    Cue.find({ showId: show._id }).lean(),
+  ]);
+  const live = new Map(
+    open.map((i) => {
+      const r = computeBlastRadius({
+        equipment,
+        cues,
+        failedId: i.equipmentId,
+        currentCue: show.currentCue,
+        failureMode: i.failureMode,
+      });
+      return [
+        String(i._id),
+        {
+          severity: r.severity,
+          affectedEquipment: r.affectedEquipment,
+          blockedCues: r.blockedCues,
+          degradedCues: r.degradedCues,
+          nextAffectedCue: r.nextAffectedCue,
+          secondsUntilImpact: r.secondsUntilImpact,
+          backupSuggested: r.backupSuggested,
+          reasons: r.reasons,
+        },
+      ];
+    }),
+  );
+  return incidents.map((i) => ({ ...i, liveRadius: live.get(String(i._id)) || null }));
+}
 
 async function getIncidentOr404(id) {
   const incident = await Incident.findById(id).lean();
@@ -85,7 +129,7 @@ async function list(showId, query) {
   const byId = new Map(equipment.map((e) => [String(e._id), e]));
 
   const isOpen = (i) => (OPEN_STATUSES.includes(i.status) ? 0 : 1);
-  return incidents
+  const rows = incidents
     .sort(
       (a, b) =>
         isOpen(a) - isOpen(b) ||
@@ -93,6 +137,7 @@ async function list(showId, query) {
         new Date(b.timestamps.detectedAt) - new Date(a.timestamps.detectedAt),
     )
     .map((i) => ({ ...i, equipment: byId.get(String(i.equipmentId)) || null }));
+  return attachLiveRadius(show, rows);
 }
 
 async function get(id) {
@@ -101,7 +146,9 @@ async function get(id) {
     Equipment.findById(incident.equipmentId).lean(),
     incident.runbookId ? Runbook.findById(incident.runbookId).lean() : null,
   ]);
-  return { ...incident, equipment, runbook };
+  const show = await getShowOr404(incident.showId);
+  const [withLive] = await attachLiveRadius(show, [incident]);
+  return { ...withLive, equipment, runbook };
 }
 
 async function changeStatus(id, { to, note }) {

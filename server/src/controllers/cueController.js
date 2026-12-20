@@ -11,6 +11,9 @@ module.exports = {
   update: asyncHandler(async (req, res) => {
     res.json({ data: await cueService.update(req.params.id, req.body) });
   }),
+  swapFixture: asyncHandler(async (req, res) => {
+    res.json({ data: await cueService.swapFixture(req.params.id, req.body) });
+  }),
   remove: asyncHandler(async (req, res) => {
     await cueService.remove(req.params.id);
     res.status(204).end();

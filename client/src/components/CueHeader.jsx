@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Btn } from './ui.jsx';
 import CountdownBadge from './CountdownBadge.jsx';
 
@@ -13,7 +14,16 @@ export default function CueHeader({
   onBack,
   onNext,
   onLog,
+  onStatus,
+  statusBusy,
 }) {
+  // Ending a show asks twice, so a stray click cannot end it mid-performance.
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  useEffect(() => {
+    if (!confirmEnd) return undefined;
+    const t = setTimeout(() => setConfirmEnd(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmEnd]);
   const label = show.currentCue === 0 ? 'Pre-show' : cue?.label || '';
   const toGo = Math.max(0, total - show.currentCue);
   return (
@@ -25,6 +35,30 @@ export default function CueHeader({
             className={`inline-block h-2 w-2 ${show.status === 'live' ? 'blink bg-crit' : 'bg-faint'}`}
           />
           {show.status === 'live' ? 'Live' : show.status}
+          {onStatus &&
+            (show.status === 'live' ? (
+              <button
+                type="button"
+                disabled={statusBusy}
+                className={`num ml-2 border px-2 py-0.5 text-[10px] tracking-widest uppercase ${confirmEnd ? 'border-crit text-crit' : 'border-faint text-dim hover:text-paper'}`}
+                onClick={() => {
+                  if (!confirmEnd) return setConfirmEnd(true);
+                  setConfirmEnd(false);
+                  return onStatus('ended');
+                }}
+              >
+                {confirmEnd ? 'Confirm end' : 'End show'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={statusBusy}
+                className="num ml-2 border border-paper px-2 py-0.5 text-[10px] tracking-widest text-paper uppercase hover:bg-paper hover:text-ink"
+                onClick={() => onStatus('live')}
+              >
+                {show.status === 'ended' ? 'Restart show' : 'Go live'}
+              </button>
+            ))}
         </span>
       </div>
       <div className="font-display text-[172px] leading-[0.8] font-extrabold tracking-tight">

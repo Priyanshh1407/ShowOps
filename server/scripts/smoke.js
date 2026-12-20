@@ -1,7 +1,7 @@
 // Hits every endpoint of a running API and prints one line per check.
 //   npm run smoke                      (API on http://localhost:4000/api)
 //   API_URL=https://your-api/api npm run smoke
-// Run `npm run seed` first: the checks expect the Neon Nights Live demo show at cue 10.
+// Run `npm run seed:clean` first: the checks expect the Neon Nights Live demo show at cue 10.
 // It leaves one resolved DIM-3 incident behind and puts the cue pointer back to 10.
 
 const BASE = (process.env.API_URL || 'http://localhost:4000/api').replace(/\/$/, '');
@@ -68,7 +68,9 @@ async function main() {
   );
   const demo = shows.data.find((s) => s.name === 'Neon Nights Live');
   if (!demo) {
-    console.log('\nThe Neon Nights Live demo show is missing. Run `npm run seed` and try again.');
+    console.log(
+      '\nThe Neon Nights Live demo show is missing. Run `npm run seed:clean` and try again.',
+    );
     process.exit(1);
   }
   const showId = demo._id;

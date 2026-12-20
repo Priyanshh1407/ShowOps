@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApi } from '../hooks/useApi.js';
-import { ACTIVE_STATUSES } from '../lib.js';
+import { ACTIVE_STATUSES, radiusOf } from '../lib.js';
 import { Btn, EmptyState, ErrorPanel } from '../components/ui.jsx';
 import { PageLoader } from '../components/Loader.jsx';
 import LogIncidentModal from '../components/LogIncidentModal.jsx';
 import ItemPanel from '../components/ItemPanel.jsx';
+import { useEquipmentEditor } from '../hooks/useEquipmentEditor.jsx';
 
 // Top-down plan of the venue, audience at the bottom. Plan coordinates (0-100) map onto this canvas.
 const W = 1000;
@@ -259,22 +260,28 @@ function Beam({ x, y, long }) {
 }
 
 // The plan itself, given the data. Kept apart from loading so it can be rendered on its own.
-export function StageView({ data }) {
+export function StageView({ data, refetch = () => {} }) {
   const navigate = useNavigate();
   const [selectedId, setSelectedId] = useState(null);
   const [zone, setZone] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [hidden, setHidden] = useState(() => new Set());
   const [logging, setLogging] = useState(false);
+  const editor = useEquipmentEditor({
+    show: data.show,
+    equipment: data.equipment,
+    refetch,
+    select: setSelectedId,
+  });
   const many = data.equipment.length > 80;
-  const [beams, setBeams] = useState(!many);
-  const [labels, setLabels] = useState(!many);
+  const [beams, setBeams] = useState(true); // every show starts with its lights on
+  const [labels, setLabels] = useState(!many); // 300 numbers are clutter, so only big shows start without them
 
   const view = useMemo(() => {
     const { equipment, incidents } = data;
     const active = incidents.filter((i) => ACTIVE_STATUSES.includes(i.status));
-    const affected = new Set(active.flatMap((i) => i.blastRadius?.affectedEquipment || []));
-    const backups = new Set(active.map((i) => i.blastRadius?.backupSuggested).filter(Boolean));
+    const affected = new Set(active.flatMap((i) => radiusOf(i)?.affectedEquipment || []));
+    const backups = new Set(active.map((i) => radiusOf(i)?.backupSuggested).filter(Boolean));
     const stateOf = (e) =>
       e.status === 'failed'
         ? 'failed'
@@ -364,6 +371,7 @@ export function StageView({ data }) {
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Btn onClick={editor.openAdd}>Add equipment</Btn>
           {departments.map((d) => (
             <button
               key={d}
@@ -415,6 +423,7 @@ export function StageView({ data }) {
               viewBox={`0 0 ${W} ${H}`}
               preserveAspectRatio="xMidYMid meet"
               style={{ width: `${zoom * 100}%`, display: 'block' }}
+              className="min-w-[680px] md:min-w-0"
               role="img"
               aria-label="Top-down stage plan showing where each item of equipment is placed"
               onClick={() => setSelectedId(null)}
@@ -540,6 +549,9 @@ export function StageView({ data }) {
               equipment={equipment}
               incident={incidentFor(selected)}
               onLog={() => setLogging(true)}
+              onEdit={() => editor.openEdit(selected)}
+              onSwap={() => editor.openSwap(selected)}
+              onRemove={() => editor.remove(selected)}
             />
           ) : (
             <aside className="panel">
@@ -614,13 +626,18 @@ export function StageView({ data }) {
             <aside className="panel">
               <p className="eyebrow mb-2">Not placed ({view.unplaced.length})</p>
               <p className="mb-2 text-xs text-dim">
-                These items have no position yet, so they are not on the plan. Set one with PATCH
-                /equipment/:id.
+                These items have no position yet, so they are not on the plan. Click one, then Edit,
+                and give it a Plan x and y (0 to 100) to place it.
               </p>
               <ul className="num flex max-h-28 flex-wrap gap-1.5 overflow-y-auto text-xs">
                 {view.unplaced.map((e) => (
-                  <li key={e._id} className="border border-rule px-1.5 py-0.5">
-                    {e.code}
+                  <li key={e._id}>
+                    <button
+                      onClick={() => setSelectedId(e._id)}
+                      className="border border-rule px-1.5 py-0.5 hover:border-dim"
+                    >
+                      {e.code}
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -628,6 +645,8 @@ export function StageView({ data }) {
           )}
         </div>
       </div>
+
+      {editor.modal}
 
       {logging && selected && (
         <LogIncidentModal
@@ -658,5 +677,5 @@ export default function Stage() {
   );
   if (loading) return <PageLoader label="Loading stage plan" slow={slow} />;
   if (error && !data) return <ErrorPanel error={error} onRetry={refetch} />;
-  return <StageView data={data} />;
+  return <StageView data={data} refetch={refetch} />;
 }

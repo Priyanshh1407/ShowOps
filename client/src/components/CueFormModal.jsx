@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { Btn, Tape } from './ui.jsx';
+import { useEscape } from '../hooks/useEscape.js';
 
 const byCode = (a, b) => a.code.localeCompare(b.code, undefined, { numeric: true });
 const mmss = (sec) =>
@@ -25,6 +26,7 @@ export default function CueFormModal({ show, cues, equipment, cue = null, onClos
   const [critical, setCritical] = useState(() => new Set(cue?.criticalFixtures || []));
   const [filter, setFilter] = useState('');
   const [busy, setBusy] = useState(false);
+  useEscape(onClose, busy);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState(null);
   const lock = useRef(false);
@@ -110,7 +112,7 @@ export default function CueFormModal({ show, cues, equipment, cue = null, onClos
         <h2 id="cue-title" className="font-display text-3xl font-extrabold tracking-wide">
           {cue ? `Edit cue ${cue.number}` : 'Add cue'}
         </h2>
-        <div className="mt-4 grid grid-cols-[90px_1fr_130px] gap-3">
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-[90px_1fr_130px]">
           <label>
             <span className="eyebrow">Number</span>
             <input

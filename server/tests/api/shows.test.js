@@ -34,6 +34,21 @@ describe('shows API', () => {
     expect(res.body.data[0]).toMatchObject({ name: 'Neon Nights Live', openIncidents: 1 });
   });
 
+  it('a show can be ended and then restarted, keeping its cue and its start time', async () => {
+    const { showId } = await seedRig();
+    await request(app).patch(`/api/shows/${showId}/cue`).send({ cue: 12 });
+    const live = await request(app).patch(`/api/shows/${showId}`).send({ status: 'live' });
+    const ended = await request(app).patch(`/api/shows/${showId}`).send({ status: 'ended' });
+    const again = await request(app).patch(`/api/shows/${showId}`).send({ status: 'live' });
+
+    expect(ended.body.data.status).toBe('ended');
+    expect(ended.body.data.endedAt).toBeTruthy();
+    expect(again.body.data.status).toBe('live');
+    expect(again.body.data.endedAt).toBeUndefined();
+    expect(again.body.data.currentCue).toBe(12);
+    expect(again.body.data.startedAt).toBe(live.body.data.startedAt);
+  });
+
   it('GET /api/shows/:id returns the show with counts', async () => {
     const { showId } = await seedRig();
 

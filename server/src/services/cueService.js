@@ -94,4 +94,47 @@ async function remove(id) {
   await cue.deleteOne();
 }
 
-module.exports = { create, list, update, remove };
+// Swap one fixture for another in the chosen cues. All or nothing: every chosen cue is checked
+// before any is written, so a bad choice cannot leave the cue sheet half changed.
+async function swapFixture(showId, { fromId, toId, cueIds }) {
+  const show = await getShowOr404(showId);
+  await checkFixtures(show._id, [fromId, toId], []);
+
+  const uniqueIds = [...new Set(cueIds.map(String))];
+  const cues = await Cue.find({ _id: { $in: uniqueIds }, showId: show._id });
+  if (cues.length !== uniqueIds.length) {
+    const found = new Set(cues.map((c) => String(c._id)));
+    throw new AppError(404, 'NOT_FOUND', 'Some cues were not found in this show', {
+      cueIds: uniqueIds.filter((id) => !found.has(id)),
+    });
+  }
+
+  const from = String(fromId);
+  const to = String(toId);
+  const without = cues.filter((c) => !c.fixtures.map(String).includes(from));
+  if (without.length) {
+    throw new AppError(422, 'NOT_IN_CUE', 'The fixture is not in every chosen cue', {
+      cues: without.map((c) => c.number).sort((a, b) => a - b),
+    });
+  }
+
+  const replace = (list) => {
+    const out = list.map(String).map((id) => (id === from ? to : id));
+    return [...new Set(out)]; // the replacement may already be in the cue
+  };
+  await Cue.bulkWrite(
+    cues.map((c) => ({
+      updateOne: {
+        filter: { _id: c._id },
+        update: {
+          $set: { fixtures: replace(c.fixtures), criticalFixtures: replace(c.criticalFixtures) },
+        },
+      },
+    })),
+  );
+
+  const numbers = cues.map((c) => c.number).sort((a, b) => a - b);
+  return { updated: cues.length, cues: numbers.map((number) => ({ number })) };
+}
+
+module.exports = { create, list, update, remove, swapFixture };

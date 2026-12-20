@@ -1,8 +1,8 @@
 # ShowOps
 
-**Incident management for live shows.** When equipment fails mid-performance, ShowOps computes what went down, which cues are affected and how long the crew has, then tracks the incident from detection to post-show review.
+**When something breaks in the middle of a live concert, ShowOps tells the crew what else just broke, what is about to go wrong, and how many minutes they have to fix it.**
 
-![Tests](https://img.shields.io/badge/tests-187%20passing-2ea44f) ![Coverage](https://img.shields.io/badge/coverage-96%25-2ea44f) ![Node](https://img.shields.io/badge/node-%E2%89%A520-339933) ![Stack](https://img.shields.io/badge/stack-MongoDB%20%C2%B7%20Express%20%C2%B7%20React%20%C2%B7%20Node-1f6feb)
+![Tests](https://img.shields.io/badge/tests-204%20passing-2ea44f) ![Coverage](https://img.shields.io/badge/coverage-94%25-2ea44f) ![Node](https://img.shields.io/badge/node-%E2%89%A520-339933) ![Stack](https://img.shields.io/badge/stack-MongoDB%20%C2%B7%20Express%20%C2%B7%20React%20%C2%B7%20Node-1f6feb)
 
 ![ShowOps dashboard with an open incident](docs/screenshots/dashboard.png)
 
@@ -10,19 +10,47 @@
 
 ## In plain English
 
-_Written for readers who are not engineers._
+_You do not need to know anything about concerts, lighting or software to follow this part._
 
-At a concert, hundreds of lights, speakers and screens are wired together. If one important piece fails mid-show, the crew has only minutes to work out what else just stopped working and what to do. Today that happens in people's heads.
+### The thirty-second story
 
-**ShowOps is a web app that does that thinking instantly.** You tell it what broke, and it shows how serious it is, which parts of the show are affected, how much time is left before it matters, and a checklist of what to try. It then records who responded and how quickly, and produces a report after the show.
+It is the first half of a sold-out show. The crowd is singing. Backstage, a grey metal box about the size of a suitcase quietly stops working.
 
-**What this project demonstrates:**
+Nobody in the audience notices. But that box was powering twelve of the stage lights, and the show has a plan: a long list of numbered moments called **cues** ("cue 22: the whole stage floods red"). Those twelve lights are needed in 28 of the moments still to come. One of them, cue 22, simply cannot happen without them. The first affected moment is **four minutes away**.
 
-- **Turning a vague real-world problem into working software**: I used the way IT teams handle outages and applied it to live events.
-- **A complete product, not a demo**: a database, a server, a web interface, and a report, all working together.
-- **Quality and care**: 187 automated tests check the logic, and every bug I found is written up with how it was fixed.
-- **Honest use of AI tools**: an AI code reviewer helped, and I recorded where it was right and where it was wrong.
-- **Clear communication**: the limitations and trade-offs are stated openly.
+What happens next is usually this: someone shouts into a radio, three people try to remember what was plugged into that box, somebody flips through a binder, and the clock keeps running. The answer is in the crew's heads, so it is slow, it depends on who is on shift, and it falls apart under stress.
+
+**ShowOps replaces the shouting with an answer.** Tell it what broke and, in under a second, it says what else went dark, which moments of the show are in danger, how many minutes are left, and what to try first.
+
+### The idea behind it, in one picture
+
+If you have ever had one dead bulb take out a whole string of Christmas lights, you already understand the core idea.
+
+A show is thousands of those strings chained together: **wall power → power box → dimmer → light**. When something near the start of the chain dies, everything after it goes dark with it. ShowOps knows how the whole chain is wired, so when one link breaks it follows the wires for you and lists everything that just lost power. Then it checks that list against the running order of the show, to see which moments are now at risk.
+
+### Why this is needed
+
+- **Speed.** The crew has minutes, not hours. Working out the damage by hand is the slowest part of the response.
+- **Pressure.** Under stress, people forget things. A checklist that appears on its own does not forget.
+- **Learning.** Most crews never measure how fast they react. ShowOps records every step, so after the show you can see how long it took to notice a fault, make the show safe, and truly fix it.
+
+### What it does, in five words
+
+**Predict** the damage before it happens. **Prioritise** by how soon it matters. **Guide** the crew with a checklist. **Record** who did what and when. **Review** it all in a report after the show.
+
+### Try it in two minutes
+
+Open the app and press the **Guide** link at the top: it walks you through every screen and has a plain-English dictionary of the show-business words. Or follow the [demo script](#demo-script).
+
+### What this project demonstrates
+
+For anyone reading this to judge the work:
+
+- **Turning a vague real-world problem into working software.** I took the way IT teams handle website outages and applied it to live events.
+- **A complete product, not a demo.** A database, a server, a web interface, a report, and a built-in user guide, all working together and tested.
+- **Quality and care.** 204 automated tests check the logic, and every bug I found is written up with how it was fixed.
+- **Honest use of AI tools.** An AI code reviewer helped, and I recorded where it was right and where it was wrong.
+- **Clear communication.** The limitations and trade-offs are stated openly.
 
 <details>
 <summary><b>Words used below, in plain terms</b></summary>
@@ -32,6 +60,8 @@ At a concert, hundreds of lights, speakers and screens are wired together. If on
 | Incident             | A piece of equipment failing during a show                                             |
 | Blast radius         | Everything affected by one failure, like the damage area of a blown fuse               |
 | Cue                  | One moment in the show's running order, such as "lights change for the second song"    |
+| Dimmer pack          | A box that controls how much power each light gets, like a dimmer switch for a dozen   |
+| PAR can              | A simple stage spotlight shaped like a tin can                                         |
 | Severity (SEV1-3)    | How urgent: SEV1 is act now, SEV3 is can wait                                          |
 | Runbook              | A step-by-step checklist for fixing a known kind of failure                            |
 | Mitigated / resolved | Mitigated: the show can carry on with a workaround. Resolved: the fault is truly fixed |
@@ -48,7 +78,7 @@ At a concert, hundreds of lights, speakers and screens are wired together. If on
 
 ## The scenario
 
-It is cue 10 of a 40-cue show and a dimmer pack goes dark. The pack feeds twelve PAR cans. Those PARs appear in 28 of the cues still to come, and cue 22 cannot run without them. The first affected cue starts in four minutes.
+The same story, with the real numbers ShowOps produces. It is cue 10 of a 40-cue show and a dimmer pack goes dark. The pack feeds twelve PAR cans. Those PARs appear in 28 of the cues still to come, and cue 22 cannot run without them. The first affected cue starts in four minutes.
 
 Working that out by hand, while the show is running, is slow and error-prone. ShowOps answers it immediately, for the failure above:
 
@@ -88,7 +118,13 @@ Also:
 
 - **Dashboard** with the current cue, a countdown to the next affected cue, an impact-by-cue chart and open incidents ordered by severity. Keyboard: **Space** next cue, **←** back, **L** log an incident. It polls every 5 seconds.
 - **Backup suggestion.** If the failed item has a healthy standby, the engine recommends it and recomputes the impact as if it took over. FOH-CON freezing is SEV1, but with FOH-CON-B the impact is zero.
-- **Two seeded shows:** a 42-item club show for learning the system, and a 346-item arena tour with 150 cues to demonstrate the engine at scale.
+- **Two seeded shows:** a 42-item club show for learning the system, and a 346-item arena tour with 150 cues to demonstrate the engine at scale. Each starts with an earlier history of finished incidents, so the report has real numbers, plus one open incident.
+- **Show management.** The first screen is always the list of shows. **Go live**, **End show** and **Restart show** change a show's status, from the list or from the top of its dashboard (ending asks twice). A restarted show resumes at the same cue with its incidents intact. **Open dashboard** goes into it.
+- **Last-minute changes to the rig.** Add, edit or remove equipment from the Rig or Stage page: pick what powers it and its zone from dropdowns, and a new light is placed on the stage plan beside its neighbours. Removing something that is still in use is refused with the reason.
+- **Bulk swap in cues.** Replace one fixture with another (existing or brand new, with a choice of power source) in only the cues you pick, in one step. It is all-or-nothing: if any chosen cue does not use the old fixture, nothing changes.
+- **Live blast radius.** An open incident is recomputed from the rig as it is now, so a light plugged in after the failure still shows as affected, while the saved record of what the crew saw never changes. Clicking a power source on the Rig highlights everything it powers.
+- **In-app Guide** (top right): step-by-step tables for every screen with what you should see, and a plain-English glossary of the concert terms (cue, truss, FOH, DMX and so on). It works on the deployed site with no setup.
+- **Works on phones and tablets**, and **Esc** closes any popup.
 - **Loading and error states** throughout: a cue-chase loader, skeletons, a "waking the server" message, and retry on failure.
 
 ## Quick start
@@ -206,8 +242,8 @@ cp server/.env.example server/.env
 ## Run
 
 ```bash
-npm run seed         # load Neon Nights Live (wipes the database first)
-npm run seed:arena   # optional: add the 346-item arena show
+npm run seed         # wipes the database, then loads both shows and one demo failure on each
+npm run seed:clean   # only Neon Nights Live, no incidents (what the tests and smoke script expect)
 npm run dev          # API on :4000, client on :5173
 ```
 
@@ -219,44 +255,45 @@ If you read nothing else, do this. Each step shows a different part of the syste
 
 About two minutes.
 
-1. `npm run seed` and open the dashboard: Neon Nights Live at cue 10.
+1. `npm run seed:clean` (so DIM-3 is free; plain `npm run seed` already has an incident open on it) and open the dashboard: Neon Nights Live at cue 10.
 2. Press **L**, choose **DIM-3**, no output. The preview shows SEV2, 28 cues affected, cue 22 blocked, impact in 4:00. Log it.
 3. On the incident page: acknowledge, tick runbook steps, add a note, start mitigating. On another incident, try to move from detected straight to resolved and observe the 409.
 4. Log a **FOH-CON** freeze. It is SEV1 with FOH-CON-B suggested, and the "with backup" result shows no impact.
-5. Press **Space** to advance cues, resolve both incidents and open **Report**.
+5. Press **Space** to advance cues, resolve both incidents and open **Report**. (With a full `npm run seed` the Report is already filled in from the seeded history.)
 6. Run `npm test`.
 
 To verify the whole system by hand, follow [docs/MANUAL_TESTING.md](docs/MANUAL_TESTING.md): Git Bash commands with the expected result for each step.
 
 ## API reference
 
-Sixteen resources, one response shape, and errors you can act on.
+Seventeen endpoint groups, one response shape, and errors you can act on.
 
 Responses are `{ "data": ... }` or `{ "error": { "code", "message", "details" } }`. A Postman collection is in [docs/showops.postman.json](docs/showops.postman.json) and curl examples are in [docs/API_TESTING.md](docs/API_TESTING.md).
 
 <details>
 <summary>Endpoints and error codes</summary>
 
-| Method and path                            | Purpose                                                        |
-| ------------------------------------------ | -------------------------------------------------------------- |
-| `GET /api/health`                          | Server and database status (503 if the database is down)       |
-| `GET, POST /api/shows`                     | List shows with open-incident counts; create a show            |
-| `GET, PATCH, DELETE /api/shows/:id`        | One show                                                       |
-| `PATCH /api/shows/:id/cue`                 | Move the cue pointer                                           |
-| `GET, POST /api/shows/:id/equipment`       | Rig items                                                      |
-| `PATCH, DELETE /api/equipment/:id`         | Edit (feeds, backup, stage position) or delete (409 if in use) |
-| `GET, POST /api/shows/:id/cues`            | Cues, with live status per cue                                 |
-| `PATCH, DELETE /api/cues/:id`              | One cue                                                        |
-| `POST /api/shows/:id/blast-radius/preview` | What-if analysis, writes nothing                               |
-| `GET, POST /api/shows/:id/incidents`       | List incidents; log an incident                                |
-| `GET /api/incidents/:id`                   | One incident with its equipment and runbook                    |
-| `PATCH /api/incidents/:id/status`          | Advance the lifecycle (409 `INVALID_TRANSITION` otherwise)     |
-| `POST /api/incidents/:id/timeline`         | Add a note                                                     |
-| `PATCH /api/incidents/:id/runbook-step`    | Tick a runbook step (idempotent)                               |
-| `GET, POST /api/runbooks`                  | Runbooks                                                       |
-| `GET /api/shows/:id/report`                | MTTA / MTTM / MTTR, severities, repeat offenders               |
+| Method and path                            | Purpose                                                         |
+| ------------------------------------------ | --------------------------------------------------------------- |
+| `GET /api/health`                          | Server and database status (503 if the database is down)        |
+| `GET, POST /api/shows`                     | List shows with open-incident counts; create a show             |
+| `GET, PATCH, DELETE /api/shows/:id`        | One show                                                        |
+| `PATCH /api/shows/:id/cue`                 | Move the cue pointer                                            |
+| `GET, POST /api/shows/:id/equipment`       | Rig items                                                       |
+| `PATCH, DELETE /api/equipment/:id`         | Edit (feeds, backup, stage position) or delete (409 if in use)  |
+| `POST /api/shows/:id/cues/swap-fixture`    | Replace a fixture in the chosen cues only (422 if one lacks it) |
+| `GET, POST /api/shows/:id/cues`            | Cues, with live status per cue                                  |
+| `PATCH, DELETE /api/cues/:id`              | One cue                                                         |
+| `POST /api/shows/:id/blast-radius/preview` | What-if analysis, writes nothing                                |
+| `GET, POST /api/shows/:id/incidents`       | List incidents; log an incident                                 |
+| `GET /api/incidents/:id`                   | One incident with its equipment, runbook and `liveRadius`       |
+| `PATCH /api/incidents/:id/status`          | Advance the lifecycle (409 `INVALID_TRANSITION` otherwise)      |
+| `POST /api/incidents/:id/timeline`         | Add a note                                                      |
+| `PATCH /api/incidents/:id/runbook-step`    | Tick a runbook step (idempotent)                                |
+| `GET, POST /api/runbooks`                  | Runbooks                                                        |
+| `GET /api/shows/:id/report`                | MTTA / MTTM / MTTR, severities, repeat offenders                |
 
-Error codes: `VALIDATION_ERROR`, `INVALID_ID` (400) · `NOT_FOUND` (404) · `ALREADY_FAILED`, `INVALID_TRANSITION`, `RESOLVE_PRECONDITION`, `IN_USE`, `DUPLICATE` (409) · `PAYLOAD_TOO_LARGE` (413) · `CYCLE_DETECTED`, `CROSS_SHOW_REF` (422).
+Error codes: `VALIDATION_ERROR`, `INVALID_ID` (400) · `NOT_FOUND` (404) · `ALREADY_FAILED`, `INVALID_TRANSITION`, `RESOLVE_PRECONDITION`, `IN_USE`, `DUPLICATE` (409) · `PAYLOAD_TOO_LARGE` (413) · `CYCLE_DETECTED`, `CROSS_SHOW_REF`, `NOT_IN_CUE`, `NOT_A_FIXTURE` (422).
 
 </details>
 
@@ -264,7 +301,7 @@ Error codes: `VALIDATION_ERROR`, `INVALID_ID` (400) · `NOT_FOUND` (404) · `ALR
 
 The numbers above can be trusted because the tests came first.
 
-**187 tests in 14 suites. 96% statement coverage overall and 100% line coverage of the engine.** Each test starts from a clean in-memory database, so none depends on another.
+**204 tests in 17 suites. 94% statement coverage overall and 100% line coverage of the engine.** Each test starts from a clean in-memory database, so none depends on another.
 
 ```bash
 cd server
@@ -275,9 +312,9 @@ npm run test:cov  # with the coverage table
 | Area                                                | Statements | Branches | Lines   |
 | --------------------------------------------------- | ---------- | -------- | ------- |
 | `engine/`                                           | 99%        | 92%      | 100%    |
-| `services/`                                         | 95%        | 81%      | 96%     |
+| `services/`                                         | 95%        | 82%      | 96%     |
 | `controllers/`, `routes/`, `models/`, `validators/` | 100%       | 100%     | 100%    |
-| **All files**                                       | **96%**    | **85%**  | **96%** |
+| **All files**                                       | **94%**    | **85%**  | **95%** |
 
 Coverage includes the engine against the spec's worked examples, the cycle check, the state machine and its guards, every endpoint with its error paths, the seed (including the 346-item rig and a performance guard), and the report against hand-calculated values with fixed timestamps. `npm run smoke` additionally drives a running server through 55 checks, including a complete incident from detected to resolved.
 
@@ -316,7 +353,7 @@ The server graph shows the layering from the outside: `app.js` fans out to the r
 The choices I would defend in a code review, and what each one costs.
 
 - **Pure engine, thin layers.** The riskiest logic is testable without a database, and the preview cannot drift from what is saved.
-- **Snapshot of the radius on the incident.** The report shows what the crew saw at the time, even if the rig is edited later.
+- **Snapshot of the radius on the incident, plus a live one.** The saved `blastRadius` is never rewritten, so the report shows what the crew saw at the time even if the rig is edited later. Open incidents also carry a `liveRadius`, computed on read from the rig as it is now, so a light plugged in after the failure still shows as affected on the Rig, Stage and Dashboard.
 - **Embedded timeline.** It is always read with its incident and stays small, so no join is needed.
 - **Atomic equipment claim.** Logging an incident flips the item to failed in one conditional update, so simultaneous reports produce one 201 and one 409.
 - **Cycles rejected on write.** Every `feeds` change is checked by a search from the edited node and refused with the loop path (422).
@@ -335,8 +372,9 @@ Each is a deliberate trade-off:
 - Cue timing is a fixed offset per cue. Live shows drift and the countdown does not adjust.
 - The dashboard polls every 5 seconds, so it is not instantaneous across devices.
 - Incidents are logged manually. There is no integration with consoles, DMX or power monitoring.
-- Stage positions come from the seed or the API. There is no drag-to-place editor.
-- The layout targets desktop screens and does not collapse to a phone.
+- Stage positions are typed in (or suggested from the chosen zone). There is no drag-to-place editor.
+- A new show starts empty. You can build it by hand (Add equipment, Add cue), but there is no bulk import or template yet, so a full rig means a lot of form filling. The seed is the fast route for demos.
+- The layout is built for desktop and tablet. Phones work (tables scroll sideways), but the Stage plan is best seen on a larger screen.
 
 ## What I'd build next
 
@@ -345,6 +383,7 @@ Each is a deliberate trade-off:
 3. **Drag-to-place editing** on the stage plan.
 4. **Partial redundancy**, where an input needs any one of two feeds.
 5. **Roles**, so only a department chief can resolve that department's incidents.
+6. **Build a show from scratch faster**: duplicate an existing show as a template, and import equipment and cues from a CSV, so a crew can set up a new tour without adding every light by hand.
 
 ---
 

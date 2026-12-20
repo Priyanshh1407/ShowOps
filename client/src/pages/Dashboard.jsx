@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApi } from '../hooks/useApi.js';
-import { ACTIVE_STATUSES, OPEN_STATUSES, SEV_RANK, fmtClock } from '../lib.js';
+import { ACTIVE_STATUSES, OPEN_STATUSES, SEV_RANK, fmtClock, radiusOf } from '../lib.js';
 import { EmptyState, ErrorPanel, Btn, StatusChip } from '../components/ui.jsx';
 import { PageLoader } from '../components/Loader.jsx';
 import CueHeader from '../components/CueHeader.jsx';
@@ -56,7 +56,7 @@ export default function Dashboard() {
     incidents
       .filter((i) => ACTIVE_STATUSES.includes(i.status))
       .forEach((i) =>
-        i.blastRadius?.affectedEquipment?.forEach((code) => lost.add(idByCode.get(code))),
+        radiusOf(i)?.affectedEquipment?.forEach((code) => lost.add(idByCode.get(code))),
       );
     const shares = {};
     upcoming.forEach((c) => {
@@ -91,6 +91,22 @@ export default function Dashboard() {
       setMoveError(null);
       try {
         await api.moveCue(id, body);
+        await refetch();
+      } catch (e) {
+        setMoveError(e);
+      } finally {
+        setMoving(false);
+      }
+    },
+    [id, refetch],
+  );
+
+  const setStatus = useCallback(
+    async (status) => {
+      setMoving(true);
+      setMoveError(null);
+      try {
+        await api.updateShow(id, { status });
         await refetch();
       } catch (e) {
         setMoveError(e);
@@ -149,6 +165,8 @@ export default function Dashboard() {
           onBack={() => move({ step: -1 })}
           onNext={() => move({ step: 1 })}
           onLog={() => setLogging(true)}
+          onStatus={setStatus}
+          statusBusy={moving}
         />
 
         <section className="panel">
@@ -170,11 +188,11 @@ export default function Dashboard() {
 
       <div className="grid gap-7">
         <section className="panel">
-          <div className="flex items-baseline justify-between">
-            <h2 className="eyebrow">Impact by cue</h2>
-            <span className="eyebrow flex items-center gap-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="eyebrow whitespace-nowrap">Impact by cue</h2>
+            <span className="eyebrow flex items-center gap-2 whitespace-nowrap">
               <span className={`inline-block h-[7px] w-[7px] ${error ? 'bg-crit' : 'bg-ok'}`} />
-              {error ? 'sync failed, retrying' : `synced ${fmtClock(syncedAt)} · every 5 s`}
+              {error ? 'sync failed, retrying' : `synced ${fmtClock(syncedAt)}`}
             </span>
           </div>
           <ImpactChart

@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { useApi } from '../hooks/useApi.js';
 import { Btn, EmptyState, ErrorPanel, StatusChip } from '../components/ui.jsx';
 import { PageLoader } from '../components/Loader.jsx';
+import { useEscape } from '../hooks/useEscape.js';
 
 const fmtDate = (d) =>
   new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
@@ -11,6 +12,7 @@ const fmtDate = (d) =>
 function CreateShow({ onClose, onCreated }) {
   const [form, setForm] = useState({ name: '', venue: '', date: '' });
   const [busy, setBusy] = useState(false);
+  useEscape(onClose, busy);
   const [error, setError] = useState(null);
   const lock = useRef(false);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -99,6 +101,21 @@ function CreateShow({ onClose, onCreated }) {
 export default function Shows() {
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
+  const [busyId, setBusyId] = useState(null);
+  const [actionError, setActionError] = useState(null);
+
+  async function setStatus(id, status) {
+    setBusyId(id);
+    setActionError(null);
+    try {
+      await api.updateShow(id, { status });
+      await refetch();
+    } catch (err) {
+      setActionError(err);
+    } finally {
+      setBusyId(null);
+    }
+  }
   const { data, error, loading, slow, refetch } = useApi(() => api.listShows(), [], {
     pollMs: 10000,
   });
@@ -118,11 +135,17 @@ export default function Shows() {
         </Btn>
       </div>
 
+      {actionError && (
+        <p className="enter mb-5 border border-crit/60 bg-crit/10 p-3 text-sm" role="alert">
+          {actionError.message}
+        </p>
+      )}
+
       {data.length ? (
         <ul className="grid gap-7 sm:grid-cols-2 xl:grid-cols-3">
           {data.map((s) => (
-            <li key={s._id}>
-              <Link to={`/shows/${s._id}`} className="panel block h-full hover:border-dim">
+            <li key={s._id} className="flex flex-col">
+              <Link to={`/shows/${s._id}`} className="panel block flex-1 hover:border-dim">
                 <div className="flex items-center justify-between">
                   <span className="eyebrow flex items-center gap-2">
                     <span
@@ -147,6 +170,29 @@ export default function Shows() {
                   </p>
                 )}
               </Link>
+              <div className="mt-3 flex gap-2">
+                <Btn className="flex-1" onClick={() => navigate(`/shows/${s._id}`)}>
+                  Open dashboard
+                </Btn>
+                {s.status === 'live' ? (
+                  <Btn
+                    busy={busyId === s._id}
+                    busyLabel="Ending…"
+                    onClick={() => setStatus(s._id, 'ended')}
+                  >
+                    End show
+                  </Btn>
+                ) : (
+                  <Btn
+                    variant="primary"
+                    busy={busyId === s._id}
+                    busyLabel="Starting…"
+                    onClick={() => setStatus(s._id, 'live')}
+                  >
+                    {s.status === 'ended' ? 'Restart show' : 'Go live'}
+                  </Btn>
+                )}
+              </div>
             </li>
           ))}
         </ul>

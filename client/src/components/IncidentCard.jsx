@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { SeverityBadge, StatusChip, Tape } from './ui.jsx';
-import { fmtAgo, modeLabel } from '../lib.js';
+import { fmtAgo, modeLabel, radiusOf } from '../lib.js';
 
 export default function IncidentCard({ incident, now }) {
-  const { equipment: eq, blastRadius: br } = incident;
+  const { equipment: eq } = incident;
+  const br = radiusOf(incident);
   const impact =
     br?.blockedCues?.length || br?.degradedCues?.length
       ? `${br.blockedCues.length} blocked, ${br.degradedCues.length} degraded cues`

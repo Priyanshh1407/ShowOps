@@ -42,6 +42,9 @@ async function update(id, body) {
   const show = await getShowOr404(id);
   Object.assign(show, body);
   if (body.status === 'live' && !show.startedAt) show.startedAt = new Date();
+  // An ended show can be restarted: going live or back to planned clears the end time.
+  if (body.status === 'ended') show.endedAt = show.endedAt || new Date();
+  else if (body.status) show.endedAt = undefined;
   return show.save();
 }
 

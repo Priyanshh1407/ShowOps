@@ -184,7 +184,12 @@ export default function IncidentPage() {
   if (loading) return <PageLoader label="Loading incident" slow={slow} />;
   if (error && !incident) return <ErrorPanel error={error} onRetry={refetch} />;
 
-  const { equipment: eq, blastRadius: br, status } = incident;
+  const { equipment: eq, blastRadius: br, liveRadius: live, status } = incident;
+  // Codes added to or dropped from the damage since detection, because the rig was changed.
+  const added = live ? live.affectedEquipment.filter((c) => !br.affectedEquipment.includes(c)) : [];
+  const dropped = live
+    ? br.affectedEquipment.filter((c) => !live.affectedEquipment.includes(c))
+    : [];
   const open = ['detected', 'acknowledged', 'mitigating', 'mitigated'].includes(status);
   const endAt = incident.timestamps.resolvedAt
     ? new Date(incident.timestamps.resolvedAt).getTime()
@@ -300,6 +305,15 @@ export default function IncidentPage() {
         <div className="grid gap-7">
           <section className="panel">
             <h2 className="eyebrow mb-3">Blast radius at detection</h2>
+            {(added.length > 0 || dropped.length > 0) && (
+              <p className="num mb-3 border border-warn/60 bg-warn/10 p-3 text-xs" role="status">
+                The rig changed after this was logged. Right now {live.affectedEquipment.length}{' '}
+                items are down
+                {added.length > 0 && <> · now also affected: {added.join(', ')}</>}
+                {dropped.length > 0 && <> · no longer affected: {dropped.join(', ')}</>}. The
+                numbers below are the frozen record from detection.
+              </p>
+            )}
             <dl className="num grid grid-cols-3 border border-rule text-center">
               {[
                 ['items down', br.affectedEquipment.length],

@@ -5,6 +5,7 @@ import { useApi } from '../hooks/useApi.js';
 import { Btn, EmptyState, ErrorPanel, StatusChip } from '../components/ui.jsx';
 import { PageLoader } from '../components/Loader.jsx';
 import CueFormModal from '../components/CueFormModal.jsx';
+import SwapFixtureModal from '../components/SwapFixtureModal.jsx';
 
 const FILTERS = ['all', 'blocked', 'degraded', 'safe'];
 const mmss = (sec) =>
@@ -15,6 +16,7 @@ export default function Cues() {
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(null); // null | 'new' | a cue
+  const [swapping, setSwapping] = useState(false);
 
   const { data, error, loading, slow, refetch } = useApi(
     async () => {
@@ -54,9 +56,12 @@ export default function Cues() {
             Cue sheet
           </h1>
         </div>
-        <Btn variant="primary" onClick={() => setEditing('new')}>
-          Add cue
-        </Btn>
+        <div className="flex gap-2">
+          <Btn onClick={() => setSwapping(true)}>Swap fixture…</Btn>
+          <Btn variant="primary" onClick={() => setEditing('new')}>
+            Add cue
+          </Btn>
+        </div>
       </div>
 
       {cues.length === 0 ? (
@@ -100,7 +105,7 @@ export default function Cues() {
           </div>
 
           <div className="max-h-[68vh] overflow-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[600px] text-left text-sm">
               <thead className="sticky top-0 bg-panel">
                 <tr className="text-[11px] tracking-widest text-dim uppercase">
                   <th className="py-2 font-medium">Cue</th>
@@ -144,6 +149,19 @@ export default function Cues() {
             Status comes from the open incidents and updates every 5 s. Click a row to edit it.
           </p>
         </section>
+      )}
+
+      {swapping && (
+        <SwapFixtureModal
+          show={show}
+          equipment={equipment}
+          fixture={null}
+          onClose={() => setSwapping(false)}
+          onDone={() => {
+            setSwapping(false);
+            refetch();
+          }}
+        />
       )}
 
       {editing && (

@@ -308,6 +308,27 @@
               "path": ["cues", "{{cueId}}"]
             }
           }
+        },
+        {
+          "name": "Swap a fixture in chosen cues",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api}}/shows/{{showId}}/cues/swap-fixture",
+              "host": ["{{api}}"],
+              "path": ["shows", "{{showId}}", "cues", "swap-fixture"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fromId\": \"{{fixtureId}}\",\n  \"toId\": \"{{newFixtureId}}\",\n  \"cueIds\": [\n    \"{{cueId}}\"\n  ]\n}"
+            }
+          }
         }
       ]
     },

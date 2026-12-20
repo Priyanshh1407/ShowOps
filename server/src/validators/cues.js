@@ -25,4 +25,16 @@ const listCuesQuery = z.object({
   to: z.coerce.number().int().min(0).optional(),
 });
 
-module.exports = { createCue, updateCue, listCuesQuery };
+// Replace one fixture with another in the chosen cues only.
+const swapFixture = z
+  .object({
+    fromId: objectId,
+    toId: objectId,
+    cueIds: z.array(objectId).min(1).max(500),
+  })
+  .refine((b) => b.fromId !== b.toId, {
+    message: 'Pick a different fixture to swap in',
+    path: ['toId'],
+  });
+
+module.exports = { createCue, updateCue, listCuesQuery, swapFixture };

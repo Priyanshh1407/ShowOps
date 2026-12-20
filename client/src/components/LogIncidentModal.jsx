@@ -174,7 +174,7 @@ export default function LogIncidentModal({
                     <Tape department={e.department} />
                     <span className="num w-24 shrink-0">{e.code}</span>
                     <span className={`truncate ${e._id === equipmentId ? '' : 'text-dim'}`}>
-                      {e.status === 'failed' ? 'already failed' : e.name}
+                      {e.status === 'failed' ? 'already failed · see Open incidents' : e.name}
                     </span>
                   </button>
                 </li>
@@ -183,6 +183,12 @@ export default function LogIncidentModal({
                 <li className="p-4 text-sm text-dim">Nothing matches “{filter}”.</li>
               )}
             </ul>
+            {items.some((e) => e.status === 'failed') && (
+              <p className="mt-2 text-xs text-dim">
+                Greyed items already have an open incident. Pick another item, or finish that
+                incident first.
+              </p>
+            )}
 
             <p className="eyebrow mt-4 mb-2">2 · How it failed</p>
             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Failure mode">

@@ -10,7 +10,9 @@
   "scripts": {
     "dev": "concurrently -n server,client -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
     "seed": "npm run seed -w server",
+    "seed:clean": "npm run seed:clean -w server",
     "seed:arena": "npm run seed:arena -w server",
+    "seed:incidents": "npm run seed:incidents -w server",
     "smoke": "npm run smoke -w server",
     "test": "npm test -w server",
     "lint": "eslint .",

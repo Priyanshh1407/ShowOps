@@ -10,14 +10,21 @@ const dur = (sec) => (sec == null ? '—' : fmtDuration(sec));
 const when = (d) =>
   d ? new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 
-function Stat({ label, sub, value }) {
+// How long an incident lasted (detected to resolved), or how long it has been open so far.
+function lasted(i) {
+  const start = new Date(i.detectedAt).getTime();
+  const end = i.resolvedAt ? new Date(i.resolvedAt).getTime() : Date.now();
+  return { text: fmtDuration(Math.max(0, Math.round((end - start) / 1000))), open: !i.resolvedAt };
+}
+
+function Stat({ label, sub, value, empty }) {
   return (
     <div className="panel">
       <p className="eyebrow">{label}</p>
       <p className="font-display mt-2 text-6xl leading-none font-extrabold tracking-wide">
         {value}
       </p>
-      <p className="mt-2 text-[13px] text-dim">{sub}</p>
+      <p className="mt-2 text-[13px] text-dim">{value === '—' ? empty : sub}</p>
     </div>
   );
 }
@@ -49,9 +56,24 @@ export function ReportView({ report }) {
       ) : (
         <>
           <div className="grid gap-5 sm:grid-cols-3">
-            <Stat label="MTTA" value={dur(overall.mttaSec)} sub="Detected to acknowledged, mean" />
-            <Stat label="MTTM" value={dur(overall.mttmSec)} sub="Detected to mitigated, mean" />
-            <Stat label="MTTR" value={dur(overall.mttrSec)} sub="Detected to resolved, mean" />
+            <Stat
+              label="MTTA"
+              value={dur(overall.mttaSec)}
+              sub="Detected to acknowledged, mean"
+              empty="Nobody has acknowledged an incident yet"
+            />
+            <Stat
+              label="MTTM"
+              value={dur(overall.mttmSec)}
+              sub="Detected to mitigated, mean"
+              empty="No incident has been worked around yet"
+            />
+            <Stat
+              label="MTTR"
+              value={dur(overall.mttrSec)}
+              sub="Detected to resolved, mean"
+              empty="No incident has been resolved yet"
+            />
           </div>
 
           <div className="mt-7 grid items-start gap-7 lg:grid-cols-[2fr_1fr]">
@@ -108,7 +130,7 @@ export function ReportView({ report }) {
             <section className="panel">
               <p className="eyebrow mb-3">All incidents</p>
               <div className="overflow-x-auto">
-                <table className="num w-full text-left text-sm">
+                <table className="num w-full min-w-[640px] text-left text-sm">
                   <thead className="text-[11px] tracking-widest text-dim uppercase">
                     <tr>
                       <th className="pb-2 font-normal">Equipment</th>
@@ -116,6 +138,7 @@ export function ReportView({ report }) {
                       <th className="pb-2 font-normal">Mode</th>
                       <th className="pb-2 font-normal">Cue</th>
                       <th className="pb-2 font-normal">Detected</th>
+                      <th className="pb-2 font-normal">Lasted</th>
                       <th className="pb-2 font-normal">Status</th>
                     </tr>
                   </thead>
@@ -136,6 +159,10 @@ export function ReportView({ report }) {
                         <td className="text-dim">{modeLabel(i.failureMode)}</td>
                         <td>{i.cueAtDetection ?? '—'}</td>
                         <td className="text-dim">{when(i.detectedAt)}</td>
+                        <td className="text-dim">
+                          {lasted(i).text}
+                          {lasted(i).open && ' so far'}
+                        </td>
                         <td>
                           <StatusChip status={i.status} />
                         </td>
@@ -179,6 +206,7 @@ export function ReportView({ report }) {
                           {i.equipmentCode}
                         </Link>{' '}
                         <StatusChip status={i.status} />
+                        <span className="ml-2 text-dim">open {lasted(i).text}</span>
                       </li>
                     ))}
                   </ul>

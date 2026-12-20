@@ -14,11 +14,11 @@ Contents: [0 Start](#0-start-the-app) · [1 Automated](#1-automated-checks) · [
 
 ```bash
 cd /d/Projects/ShowOps
-npm run seed        # wipes the database, loads Neon Nights Live
+npm run seed:clean  # wipes the WHOLE database, loads only Neon Nights Live (no incidents)
 npm run dev         # API on :4000, client on :5173
 ```
 
-Expect: `Seeded: 1 show, 42 equipment, 40 cues, 7 runbooks`, then `server` and `client` lines, and "Local: http://localhost:5173".
+Expect: `Seeded (clean): 1 show, 42 equipment, 40 cues, 7 runbooks`, then `server` and `client` lines, and "Local: http://localhost:5173".
 
 **Window B**: paste this once. It defines the helpers every later step uses (no `jq` needed).
 
@@ -28,8 +28,8 @@ API=http://localhost:4000/api
 H='Content-Type: application/json'
 # call: run curl and print the body, then the HTTP status
 call() { curl -s -w '\n[HTTP %{http_code}]\n' "$@"; }
-# pick: read JSON from stdin and print one expression, e.g.  ... | pick "j.data.length"
-pick() { node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d);console.log(eval(process.argv[1]))})" "$1"; }
+# pick: read JSON from stdin (`command node` skips any winpty alias of node that breaks pipes) and print one expression, e.g.  ... | pick "j.data.length"
+pick() { command node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d);console.log(eval(process.argv[1]))})" "$1"; }
 SHOW=$(curl -s $API/shows | pick "j.data.find(s=>s.name==='Neon Nights Live')._id")
 # eq CODE: print an equipment id, e.g.  eq DIM-3
 eq() { curl -s $API/shows/$SHOW/equipment | pick "j.data.find(e=>e.code==='$1')._id"; }
@@ -38,7 +38,19 @@ echo "SHOW=$SHOW"
 
 Expect: `SHOW=` followed by a 24-character hex id.
 
+**If you see `stdin is not a tty` or `SHOW=` is empty:** either the server is not running (window A must show `Local: http://localhost:5173`), or your Git Bash aliases `node` to `winpty node`. Check with `type node`. The helpers above already use `command node`, which bypasses the alias, so re-paste the block exactly as written.
+
 ---
+
+**Shortcut for the browser.** The in-app **Guide** (top right of every page, or `http://localhost:5173/guide`) walks through every screen with "do this / you should see" tables. Use it alongside section 10 below.
+
+**Want both shows with red and amber on screen straight away?** Plain `npm run seed` does everything in one go: it wipes the database, loads Neon Nights Live and Horizon World Tour, and opens one demo failure on each.
+
+```bash
+npm run seed
+```
+
+Expect: `Seeded: 2 shows (42 + 346 equipment, 40 + 150 cues), 7 runbooks`, then `Neon Nights Live: DIM-3 no_output -> SEV2` and `Horizon World Tour: PD-1 power_loss -> SEV2`. Use `npm run seed:clean` instead for sections 5 to 8, which expect a show with no incidents.
 
 ## 1. Automated checks
 
@@ -60,7 +72,7 @@ cd /d/Projects/ShowOps
 npm run smoke | tail -2
 ```
 
-Expect: `55 passed, 0 failed`. (It logs and resolves one DIM-3 incident, then puts the cue pointer back to 10. Run `npm run seed` in window A's folder afterwards if you want a clean report later.)
+Expect: `55 passed, 0 failed`. (It logs and resolves one DIM-3 incident, then puts the cue pointer back to 10. Run `npm run seed:clean` in window A's folder afterwards if you want a clean report later.)
 
 ---
 
@@ -111,6 +123,14 @@ call -X POST $API/shows -H "$H" -d '{"name":"Test show","venue":"Test hall","dat
 ```
 
 Expect: `[HTTP 201]` with the new show, `status` `planned`.
+
+Delete it again so it does not clutter the Shows page:
+
+```bash
+call -X DELETE $API/shows/$(curl -s $API/shows | pick "j.data.find(s=>s.name==='Test show')._id")
+```
+
+Expect: `[HTTP 204]`.
 
 ```bash
 call -X POST $API/shows -H "$H" -d '{"name":"x","venue":"y","date":"not-a-date"}'
@@ -269,10 +289,10 @@ Expect: `failed`, then `[HTTP 409]` `ALREADY_FAILED`.
 **Two people at the same instant: one wins.**
 
 ```bash
-for n in 1 2; do curl -s -o /dev/null -w "call $n -> %{http_code}\n" -X POST $API/shows/$SHOW/incidents -H "$H" -d "{\"equipmentId\":\"$(eq PD-2)\",\"failureMode\":\"power_loss\"}" & done; wait
+for n in 1 2; do curl -s -o /dev/null -w "call $n -> %{http_code}\n" -X POST $API/shows/$SHOW/incidents -H "$H" -d "{\"equipmentId\":\"$(eq PAR-2)\",\"failureMode\":\"no_output\"}" & done; wait
 ```
 
-Expect: one line `201` and one `409` (in either order). Clean up: `curl -s $API/shows/$SHOW/incidents | pick "j.data.find(i=>i.equipment.code==='PD-2')._id"` and take that incident forward later, or reseed.
+Expect: one line `201` and one `409` (in either order). PAR-2 is a plain fixture that feeds nothing, so this leaves the rest of the rig untouched. (Do not use a power distro such as PD-2 here: it feeds FOH-CON-B, and a backup whose power has failed is correctly **not** suggested, which would change the FOH-CON result further down.)
 
 **Illegal jump** (detected straight to resolved):
 
@@ -322,10 +342,10 @@ Expect: `1`, `2`, `3`; ticking step 1 again stays `3` (safe to repeat); step 99 
 ```bash
 call -X POST $API/incidents/$INC/timeline -H "$H" -d '{"text":"Called the venue electrician"}' | tail -1
 call -X POST $API/incidents/$INC/timeline -H "$H" -d '{"text":"   "}' | tail -1
-node -e "console.log(JSON.stringify({text:'x'.repeat(5000)}))" | curl -s -o /dev/null -w "5000 chars -> %{http_code}\n" -X POST $API/incidents/$INC/timeline -H "$H" --data-binary @-
+command node -e "console.log(JSON.stringify({text:'x'.repeat(5000)}))" | curl -s -o /dev/null -w "5000 chars -> %{http_code}\n" -X POST $API/incidents/$INC/timeline -H "$H" --data-binary @-
 ```
 
-Expect: `[HTTP 201]`, then `[HTTP 400]` (empty), then `5000 chars -> 400`.
+Expect: `[HTTP 200]`, then `[HTTP 400]` (empty), then `5000 chars -> 400`.
 
 **Resolve with a note, then review:**
 
@@ -353,7 +373,7 @@ F=$(curl -s -X POST $API/shows/$SHOW/incidents -H "$H" -d "{\"equipmentId\":\"$(
 curl -s $API/incidents/$F | pick "({sev:j.data.severity, backup:j.data.blastRadius.backupSuggested})"
 ```
 
-Expect: `{ sev: 'SEV1', backup: 'FOH-CON-B' }`. Leave this one open for the report test, or resolve it the same way as above.
+Expect: `{ sev: 'SEV1', backup: 'FOH-CON-B' }`. If you get `backup: null`, something upstream of FOH-CON-B is still failed (check `curl -s $API/shows/$SHOW/equipment | pick "j.data.filter(e=>e.status==='failed').map(e=>e.code)"`): the engine only suggests a backup that has power. Leave this one open for the report test, or resolve it the same way as above.
 
 ---
 
@@ -381,11 +401,44 @@ call -X DELETE $API/cues/$C
 
 Expect: `[HTTP 200]`, then `[HTTP 400]` (send at least one field), then `[HTTP 204]`.
 
+**Bulk swap a fixture in chosen cues.** Add a spare fixture, then swap PAR-5 for it in cues 12 and 13 only (PAR-5 is in cues 12 to 21 and 23 onwards, and not in cue 1):
+
+```bash
+NEW=$(call -X POST $API/shows/$SHOW/equipment -H "$H" -d "{\"code\":\"SP-$RANDOM\",\"name\":\"Spare PAR\",\"type\":\"fixture\",\"department\":\"lighting\"}" | head -1 | pick "j.data._id")
+cue(){ curl -s $API/shows/$SHOW/cues | pick "j.data.find(c=>c.number===$1)._id"; }
+call -X POST $API/shows/$SHOW/cues/swap-fixture -H "$H" -d "{\"fromId\":\"$(eq PAR-5)\",\"toId\":\"$NEW\",\"cueIds\":[\"$(cue 12)\",\"$(cue 13)\"]}"
+```
+
+Expect: `[HTTP 200]` with `"updated":2` and cues `12`, `13`. Check the result: cue 12 has SPARE-1 and not PAR-5, and untouched cue 14 still has PAR-5:
+
+```bash
+curl -s $API/shows/$SHOW/cues | pick "[12,13,14].map(n=>{const c=j.data.find(x=>x.number===n);return n+': spare='+c.fixtures.includes('$NEW')+' par5='+c.fixtures.includes('$(eq PAR-5)')}).join('\\n')"
+```
+
+Expect: `12: spare=true par5=false`, `13: spare=true par5=false`, `14: spare=false par5=true`.
+
+Bad swaps change nothing:
+
+```bash
+call -X POST $API/shows/$SHOW/cues/swap-fixture -H "$H" -d "{\"fromId\":\"$(eq PAR-5)\",\"toId\":\"$NEW\",\"cueIds\":[\"$(cue 14)\",\"$(cue 1)\"]}" | tail -1
+call -X POST $API/shows/$SHOW/cues/swap-fixture -H "$H" -d "{\"fromId\":\"$(eq PAR-5)\",\"toId\":\"$(eq DIM-3)\",\"cueIds\":[\"$(cue 14)\"]}" | tail -1
+call -X POST $API/shows/$SHOW/cues/swap-fixture -H "$H" -d "{\"fromId\":\"$(eq PAR-5)\",\"toId\":\"$(eq PAR-5)\",\"cueIds\":[\"$(cue 14)\"]}" | tail -1
+```
+
+Expect: `[HTTP 422]` (`NOT_IN_CUE`, because cue 1 does not use PAR-5, and cue 14 is **not** changed either), `[HTTP 422]` (`NOT_A_FIXTURE`, DIM-3 is a dimmer), `[HTTP 400]` (swapping a fixture with itself). Finally, put things back (swap back, then delete the spare), so it can be re-run:
+
+```bash
+call -X POST $API/shows/$SHOW/cues/swap-fixture -H "$H" -d "{\"fromId\":\"$NEW\",\"toId\":\"$(eq PAR-5)\",\"cueIds\":[\"$(cue 12)\",\"$(cue 13)\"]}" | tail -1
+call -X DELETE $API/equipment/$NEW | tail -1
+```
+
+Expect: `[HTTP 200]`, then `[HTTP 204]`. (The spare gets a random code like `SP-12345`, so a leftover from an earlier run can never cause a duplicate error.)
+
 ---
 
 ## 8. Report
 
-Start clean first, so the numbers are easy to check: in window A press Ctrl+C, run `npm run seed`, `npm run dev`, then in window B re-run the setup block from section 0. Then paste:
+Start clean first, so the numbers are easy to check (note: `seed:clean` wipes **every** show; run `npm run seed:arena` afterwards if you want the arena show back): in window A press Ctrl+C, run `npm run seed:clean`, `npm run dev`, then in window B re-run the setup block from section 0. Then paste:
 
 ```bash
 run() { # run CODE MODE SEVERITY-NOTE : log an incident and take it to resolved with 2 s between steps
@@ -417,9 +470,9 @@ curl -s $API/shows/$SHOW/report | pick "({overall:j.data.overall, sev:j.data.byS
 Expect (timings are approximate because each `sleep 2` plus the request time is a little over 2 s):
 
 - `overall.count: 4`, `openCount: 2`
-- `mttaSec` about **2** (all four have acknowledged times except FOH-CON, which has none, so it is left out of MTTA)
-- `mttmSec` about **6** (only the two resolved ones reached mitigated)
-- `mttrSec` about **8** (only the two resolved ones; open incidents never count)
+- `mttaSec` about **2** (three of the four were acknowledged; FOH-CON was not, so it is left out of MTTA)
+- `mttmSec` about **6 to 7** (only the two resolved ones reached mitigated)
+- `mttrSec` about **8 to 9** (only the two resolved ones; open incidents never count)
 - `sev`: one `SEV1` (FOH-CON) and the rest `SEV2` or `SEV3`, totalling 4
 - `repeat: [ 'DIM-3 x2' ]`
 - `open`: `[ 'DIM-3 acknowledged', 'FOH-CON detected' ]`
@@ -438,9 +491,26 @@ call -X POST $API/shows -H "$H" -d '{"name":"Empty","venue":"v","date":"2027-02-
 
 Expect: `{ count: 0, openCount: 0, mttaSec: null, mttmSec: null, mttrSec: null }`.
 
+Delete the empty show afterwards:
+
+```bash
+call -X DELETE $API/shows/$(curl -s $API/shows | pick "j.data.find(s=>s.name==='Empty')._id")
+```
+
+Expect: `[HTTP 204]`.
+
 ---
 
 ## 9. Hostile input
+
+Section 8 reseeded the database, so `$INC` from section 6 no longer exists. Pick a live incident first (from section 8 there are four; this takes the first one):
+
+```bash
+INC=$(curl -s $API/shows/$SHOW/incidents | pick "j.data[0]._id")
+echo $INC
+```
+
+Expect: a 24-character id. If it prints nothing, `$SHOW` is stale too: re-paste the setup block from section 0.
 
 ```bash
 head -c 150000 /dev/zero | tr '\0' 'a' | sed 's/^/{"name":"/;s/$/"}/' | curl -s -w '\n[HTTP %{http_code}]\n' -X POST $API/shows -H "$H" --data-binary @-
@@ -452,7 +522,7 @@ Expect: `PAYLOAD_TOO_LARGE` and `[HTTP 413]` (never a 500).
 call -X POST $API/incidents/$INC/timeline -H "$H" -d '{"text":"<img src=x onerror=alert(1)>"}' | tail -1
 ```
 
-Expect: `[HTTP 201]`. The text is stored as plain text; in the UI it shows as text and no alert fires.
+Expect: `[HTTP 200]`. The text is stored as plain text; in the UI it shows as text and no alert fires.
 
 ```bash
 call -X POST $API/shows/$SHOW/incidents -H "$H" -d '{}'
@@ -462,14 +532,24 @@ call -X GET "$API/shows/$SHOW/cues?from=banana"
 
 Expect: `[HTTP 400]` each, with a `details` object naming the bad field. No stack traces anywhere in any response.
 
-**Database down.** Stop MongoDB access (for Atlas: change `MONGODB_URI` in `server/.env` to a wrong password, restart window A), then:
+**Database unreachable at startup (fail fast).** In `server/.env` change the password in `MONGODB_URI` to a wrong one, then in window A press Ctrl+C and run `npm run dev` again.
+
+Expect: window A prints `Could not connect to MongoDB: ...` and the server process exits (the client keeps running, but its pages show the "can't reach the server" state). Then in window B:
+
+```bash
+call $API/health
+```
+
+Expect: `[HTTP 000]` (curl cannot connect, because nothing is listening). This is deliberate: a server that cannot reach its database refuses to start rather than half-work. Restore the real URI and restart before moving on.
+
+**Database lost while running.** With the server running normally, cut the database off: for a local MongoDB stop the `mongod` service; for Atlas, turn Wi-Fi off for about 30 seconds. Then:
 
 ```bash
 call $API/health
 call $API/shows
 ```
 
-Expect: `/health` returns `[HTTP 503]`; other routes return a `500`-class JSON error with a `requestId` and **no** stack trace or connection string. Restore the URI afterwards.
+Expect: `/health` returns `[HTTP 503]` with `db: "disconnected"`. Other routes fail with a JSON error (after up to about 10 seconds while the driver retries) that contains a `requestId` and **no** stack trace or connection string. When the database comes back, `/health` returns `[HTTP 200]` again without restarting the server.
 
 ---
 
@@ -477,17 +557,29 @@ Expect: `/health` returns `[HTTP 503]`; other routes return a `500`-class JSON e
 
 The browser steps cannot be typed, so tick these in a browser with dev tools open on **Console** (it must stay free of red errors on every page). Reseed first.
 
-- [ ] **Shows** (`/shows`): both shows listed; creating a show with no name is blocked.
+- [ ] **Startup**: opening `http://localhost:5173/` always shows the Shows page first, even when one show is live. It does not jump into a dashboard.
+- [ ] **Shows**: both shows listed; creating a show with no name is blocked; **Go live** on a planned show turns its tag to LIVE and the button to **End show**; **End show** sets it to ended and the button becomes **Restart show**, which puts it live again at the same cue; **Open dashboard** opens that show. On a dashboard, the small **End show** button next to the status asks again (**Confirm end**) before ending, and an ended show shows **Restart show** in the same place.
+- [ ] **Guide**: the **Guide** link (top right) opens `/guide`; every screen has a table of steps; the jump chips scroll to each section.
+- [ ] **Blocked and degraded colours**: after `npm run seed`, the dashboard chart of **both** shows has red and amber bars, the cue sheet shows blocked and degraded rows, and the stage plan shows amber items.
 - [ ] **Dashboard**: cue 10 of 40; **Space** goes to 11, **←** goes back, can't go below 1; **L** opens the log modal, **Esc** closes it; reload keeps the cue.
 - [ ] **Log incident**: type `DIM-3`; the preview shows SEV2, 13 items down, 1 blocked, 27 degraded, 04:00. **Overheat** always shows SEV1. Double-clicking _Log incident_ creates only one incident.
 - [ ] **Incident page**: stepper offers only the next move; timestamps appear; runbook ticks survive a reload (wait for "saving…" to clear between clicks); empty note button is disabled; resolving sets the item back to normal on the Rig page.
 - [ ] **Stage**: venue drawn top-down; click **PAR-5** and a dashed line traces back to power; click a zone and only its items stay bright; with DIM-3 open the 12 PARs turn amber and lose their beams; with FOH-CON failed, FOH-CON-B is green.
-- [ ] **Stage (arena show)**: Beams and Numbers start off; turning Beams on stays smooth.
+- [ ] **Stage (arena show)**: Beams start on, the same as the small show, and stay smooth; Numbers start off on the arena (346 labels would be clutter) and can be turned on.
 - [ ] **Rig**: five columns, nothing overlapping; click an item for its side panel; failed red, affected amber.
+- [ ] **Rig: click a power source**: click `DIM-4` (or a distro like `PD-1`): everything it powers, directly or further down, gets a white ring and white lines and everything else dims; the side panel still opens. Click the background and it all returns to normal. Clicking a plain light (no feeds) dims nothing.
+- [ ] **Rig changes while an incident is open**: with the DIM-3 incident open, **Add equipment** a light (code `LIVE-T`, **Powered by** `DIM-3`). Within 5 seconds it turns **amber** on the Rig and Stage, its line from DIM-3 turns orange, and the footer count goes up by one (`15 DOWN` if PAR-99 is also there). Open the incident page: a yellow note says "The rig changed after this was logged… now also affected: LIVE-T", while the three big numbers (13 / 1 / 27) stay exactly as they were. Unplug or delete LIVE-T and the note goes away. A resolved incident shows no such note.
+- [ ] **Rig: add equipment** (last-minute change): **Add equipment**, code `PAR-99`, type fixture, department lighting, **Powered by** dropdown → `DIM-3`, **Zone** dropdown → `Truss 1` (Plan x and y fill in by themselves, beside the PARs; you may change them), then save. Without a power source a fixture is refused (it would be wired to nothing); with no zone and no position it only appears under **Not placed** on the Stage page. It appears in the rig and on the Stage plan (`43 PLACED`), and clicking it traces a dashed cable back to power. Failing DIM-3 now also takes PAR-99 down. Adding the same code again says it already exists. A code that does not exist in the feeds box (e.g. `NOPE-1`) shows "No equipment with code NOPE-1".
+- [ ] **Rig: edit**: select `PAR-99` → **Edit**, rename it and set Plan x 50, Plan y 20, zone `Truss 1`; it now shows on the Stage plan. Making two items feed each other is refused with a cycle error.
+- [ ] **Rig: remove**: select `PAR-99` → **Remove** → **Confirm remove**; it is unplugged from DIM-3 and disappears. Try the same on `PAR-5` (used in cues): it is refused with "Cannot remove PAR-5: it is a fixture in cue 12, 13…" and is still wired to DIM-3 afterwards.
+- [ ] **Bulk swap (Cues page)**: **Swap fixture…** asks three things in order: which fixture (filter list shows how many cues each is in), which cues (all ticked by default; **None** then tick two), then swap in what. Choose **A new fixture**: code `TST-1`, a name; the power list starts with the old light's own dimmer tagged **same as PAR-5** and preselected, then every other dimmer or distro with "powers N". The line at the bottom reads `PAR-5 → TST-1 in 2 cues: …`. Swap: "Swapped PAR-5 for TST-1 in 2 cues"; only those cues change and TST-1 sits on the stage plan in PAR-5's zone. Try **A fixture already in the rig** too, and tick **Also remove PAR-5 from the rig afterwards** (it stays, with a message, while other cues still use it).
+- [ ] **Bulk swap (Rig and Stage)**: select a light, press **Swap in cues…**; it skips the "which fixture" question and starts at the cues. Non-fixtures (dimmers, distros) have no such button.
+- [ ] **Esc**: every popup (Log incident, Add or edit cue, New show, Add or edit equipment) closes on **Esc**, except while a save is running.
 - [ ] **Cues**: 40 rows, current highlighted; filter by status, search `intro`; add, edit and two-step delete a cue; adding a duplicate number shows a message.
-- [ ] **Report**: MTTA/MTTM/MTTR as `mm:ss`, department table, severity bars, repeat offenders, "still open" box; an empty show shows an empty state, not NaN.
+- [ ] **Report**: after a full `npm run seed` each show already has 5 finished incidents and 1 open one, so MTTA/MTTM/MTTR show values as `mm:ss` (about 00:33 / 05:20 / 13:24 on Neon Nights Live), a department table (lighting, power, video), severity bars, one repeat offender (`DIM-1 2×` on Neon, `DIM-4 2×` on the arena show), the open incident in the "still open" box (`open 47:32`) and "so far" in the Lasted column. After `seed:clean` (no incidents) the report shows an empty state; with only an open incident, the three numbers are dashes with a line saying why. Never NaN.
 - [ ] **Server down**: Ctrl+C window A while a page is open. Within 5 seconds the page shows a can't-reach-the-server state with Retry and keeps the last data; restart and it recovers.
 - [ ] **Bad URLs**: `/nope` shows a not-found page; `/incidents/123` and `/shows/0123456789abcdef01234567` show an error panel with a way back, never a blank screen.
+- [ ] **Phone width**: shrink the window to about 390 px (or dev tools device mode). The page links move to their own row and scroll sideways; there is no sideways scroll on the page itself; the dashboard stacks into one column; the chart marker labels appear as text under the chart; the cue table, incident table and stage plan scroll sideways inside their panel.
 - [ ] **Two tabs**: advance the cue in one; the other catches up within 5 seconds.
 
 ---
@@ -519,6 +611,6 @@ Expect: `Tests: 187 passed`; the client build ends with `built in ...`; `git sta
 - [ ] Mongoose upgraded to 9 first (Mongoose 8's MongoDB driver has an advisory affecting `mongodb+srv`), then everything above rerun. See Phase 8 in [ROADMAP.md](ROADMAP.md).
 - [ ] Atlas user created, network access set, the URI is in Render's environment variables only.
 - [ ] `CLIENT_ORIGIN` on Render equals the client's real URL; `VITE_API_URL` on the client host ends in `/api`.
-- [ ] SPA rewrite configured on the client host so `/shows/:id/report` survives a hard refresh.
+- [ ] SPA rewrite on the client host (already in the repo: `client/vercel.json`, `client/public/_redirects`) so `/shows/:id/report` survives a hard refresh.
 - [ ] Seed run once against Atlas, then: `curl -s https://<render-url>/api/health` returns `connected`.
 - [ ] Section 6 and 8 repeated against the live URL by setting `API=https://<render-url>/api`. The first request after idle can take about 30 seconds on Render's free tier, so call `/api/health` before a demo.

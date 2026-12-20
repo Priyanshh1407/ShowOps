@@ -5,6 +5,7 @@ const Incident = require('../models/Incident');
 const Runbook = require('../models/Runbook');
 const { SHOW, EQUIPMENT, CUES, RUNBOOKS } = require('./data');
 const { buildArenaShow } = require('./arena');
+const { addDemoIncidents, addDemoHistory } = require('./demoIncidents');
 
 // Loads one show (plain data from seed/data.js or seed/arena.js) into the database.
 async function loadShow({ SHOW: showData, EQUIPMENT: items, CUES: cues }) {
@@ -91,14 +92,25 @@ async function main() {
   const { connectDB, disconnectDB } = require('../config/db');
   try {
     await connectDB(process.env.MONGODB_URI);
-    if (process.argv.includes('--arena')) {
+    if (process.argv.includes('--clean')) {
+      const c = await seedDatabase();
+      console.log(
+        `Seeded (clean): ${c.shows} show, ${c.equipment} equipment, ${c.cues} cues, ${c.runbooks} runbooks`,
+      );
+    } else if (process.argv.includes('--arena')) {
       const c = await seedArena();
       console.log(`Added arena show: ${c.equipment} equipment, ${c.cues} cues`);
     } else {
+      // Default: everything, so a fresh database is ready to explore straight away.
       const c = await seedDatabase();
+      const a = await seedArena();
+      // History first, while every item is still ok, so each snapshot is that failure on its own.
+      const history = await addDemoHistory();
+      const lines = [...history, ...(await addDemoIncidents())];
       console.log(
-        `Seeded: ${c.shows} show, ${c.equipment} equipment, ${c.cues} cues, ${c.runbooks} runbooks`,
+        `Seeded: 2 shows (${c.equipment} + ${a.equipment} equipment, ${c.cues} + ${a.cues} cues), ${c.runbooks} runbooks`,
       );
+      lines.forEach((l) => console.log('  ' + l));
     }
   } catch (err) {
     console.error('Seed failed:', err.message);
