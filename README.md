@@ -367,7 +367,7 @@ The live version runs on MongoDB Atlas (data), Render (API) and Vercel (website)
 
 - The free API sleeps when idle, so the first request after a quiet spell can take up to a minute. The app says so while it waits.
 - Settings are forgiving on purpose: a trailing slash in `CLIENT_ORIGIN` or a missing `/api` in `VITE_API_URL` is corrected instead of breaking the site.
-- Analytics are anonymous page-view counts only. No cookies, no personal data.
+- Analytics are anonymous page-view counts only (Vercel's `@vercel/analytics`, the one library added beyond the spec's list). No cookies, no personal data.
 - Anyone with the link can change the demo data, since there are no accounts (see below). `npm run seed` restores it.
 
 ## Known limitations

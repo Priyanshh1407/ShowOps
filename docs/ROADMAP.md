@@ -39,7 +39,7 @@ Done in the repo:
   `netlify.toml` plus `client/public/_redirects`.
 - Typo-proofing: `CLIENT_ORIGIN` tolerates a trailing slash, spaces and a comma-separated list;
   `VITE_API_URL` gets `/api` appended if missing; the DB connection waits 15 s before giving up.
-- Anonymous visit counting through Vercel Web Analytics (production builds only).
+- Anonymous visit counting through Vercel Web Analytics: the official `@vercel/analytics` package, rendered in production builds only (the one dependency added beyond the spec's list).
 - Rehearsed locally in production mode with Render's exact build and start commands, a production client
   build, and cross-origin POST, PATCH and DELETE from the browser.
 
