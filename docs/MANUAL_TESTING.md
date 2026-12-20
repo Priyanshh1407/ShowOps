@@ -608,7 +608,7 @@ Expect: `Tests: 187 passed`; the client build ends with `built in ...`; `git sta
 
 - [ ] Sections 1 to 11 pass and the browser console stayed clean.
 - [ ] `npm run lint`, `npx prettier --check .`, `npm test` and `npm run build` pass on the final commit.
-- [ ] Mongoose upgraded to 9 first (Mongoose 8's MongoDB driver has an advisory affecting `mongodb+srv`), then everything above rerun. See Phase 8 in [ROADMAP.md](ROADMAP.md).
+- [x] Mongoose upgraded to 9 (Mongoose 8's MongoDB driver has an advisory affecting `mongodb+srv`) and everything above rerun. The deploy steps are in [DEPLOY.md](DEPLOY.md).
 - [ ] Atlas user created, network access set, the URI is in Render's environment variables only.
 - [ ] `CLIENT_ORIGIN` on Render equals the client's real URL; `VITE_API_URL` on the client host ends in `/api`.
 - [ ] SPA rewrite on the client host (already in the repo: `client/vercel.json`, `client/public/_redirects`) so `/shows/:id/report` survives a hard refresh.

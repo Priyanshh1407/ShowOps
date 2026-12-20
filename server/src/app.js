@@ -11,11 +11,12 @@ const incidentRoutes = require('./routes/incidents');
 const reportRoutes = require('./routes/report');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
+const { parseOrigins } = require('./config/cors');
 
 // Builds the Express app without listening, so Supertest can drive it directly.
 const app = express();
 
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
+app.use(cors({ origin: parseOrigins(process.env.CLIENT_ORIGIN) }));
 app.use(express.json({ limit: '100kb' }));
 if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 

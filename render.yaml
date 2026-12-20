@@ -1,0 +1,16 @@
+# Render blueprint: New + > Blueprint, pick this repo. Render asks for the two secrets below.
+services:
+  - type: web
+    name: showops-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev -w server
+    startCommand: npm start -w server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: MONGODB_URI
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false

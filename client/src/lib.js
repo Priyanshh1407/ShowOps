@@ -27,6 +27,15 @@ export const FAILURE_MODES = [
   { id: 'signal_loss', label: 'Signal loss' },
   { id: 'overheat', label: 'Overheat' },
 ];
+// The API address from VITE_API_URL, made forgiving: a trailing slash is dropped and "/api" is added
+// if it was left off, because a missing "/api" would make every request 404 after a deploy.
+export function apiBase(raw) {
+  const url = String(raw || 'http://localhost:4000/api')
+    .trim()
+    .replace(/\/+$/, '');
+  return url.endsWith('/api') ? url : `${url}/api`;
+}
+
 // What an open incident takes down right now (recomputed from the current rig), falling back to the
 // frozen record from detection for incidents that are worked around or finished.
 export const radiusOf = (incident) => incident.liveRadius || incident.blastRadius;

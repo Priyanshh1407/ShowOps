@@ -1,7 +1,9 @@
 // One place that talks to the server. Every call returns the `data` field of the
 // response or throws an ApiError carrying the server's { code, message, details }.
 
-const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:4000/api').replace(/\/$/, '');
+import { apiBase } from './lib.js';
+
+const BASE = apiBase(import.meta.env.VITE_API_URL);
 
 export class ApiError extends Error {
   constructor(status, code, message, details) {

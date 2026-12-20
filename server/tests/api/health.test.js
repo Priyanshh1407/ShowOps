@@ -18,7 +18,7 @@ describe('GET /api/health', () => {
       expect(res.status).toBe(503);
       expect(res.body).toEqual({ data: { status: 'error', db: 'disconnected' } });
     } finally {
-      await mongoose.connect(uri);
+      await mongoose.connect(uri, { runtimeAdapters: { os: require('os') } }); // see tests/setup.js
     }
   });
 });

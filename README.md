@@ -2,7 +2,7 @@
 
 **When something breaks in the middle of a live concert, ShowOps tells the crew what else just broke, what is about to go wrong, and how many minutes they have to fix it.**
 
-![Tests](https://img.shields.io/badge/tests-204%20passing-2ea44f) ![Coverage](https://img.shields.io/badge/coverage-94%25-2ea44f) ![Node](https://img.shields.io/badge/node-%E2%89%A520-339933) ![Stack](https://img.shields.io/badge/stack-MongoDB%20%C2%B7%20Express%20%C2%B7%20React%20%C2%B7%20Node-1f6feb)
+![Tests](https://img.shields.io/badge/tests-209%20passing-2ea44f) ![Coverage](https://img.shields.io/badge/coverage-94%25-2ea44f) ![Node](https://img.shields.io/badge/node-%E2%89%A520-339933) ![Stack](https://img.shields.io/badge/stack-MongoDB%20%C2%B7%20Express%20%C2%B7%20React%20%C2%B7%20Node-1f6feb)
 
 ![ShowOps dashboard with an open incident](docs/screenshots/dashboard.png)
 
@@ -48,7 +48,7 @@ For anyone reading this to judge the work:
 
 - **Turning a vague real-world problem into working software.** I took the way IT teams handle website outages and applied it to live events.
 - **A complete product, not a demo.** A database, a server, a web interface, a report, and a built-in user guide, all working together and tested.
-- **Quality and care.** 204 automated tests check the logic, and every bug I found is written up with how it was fixed.
+- **Quality and care.** 209 automated tests check the logic, and every bug I found is written up with how it was fixed.
 - **Honest use of AI tools.** An AI code reviewer helped, and I recorded where it was right and where it was wrong.
 - **Clear communication.** The limitations and trade-offs are stated openly.
 
@@ -72,7 +72,7 @@ For anyone reading this to judge the work:
 
 ## Contents
 
-[The scenario](#the-scenario) · [Features](#features) · [Quick start](#quick-start) · [Architecture](#architecture) · [Blast radius engine](#how-the-blast-radius-engine-works) · [Incident lifecycle](#incident-lifecycle) · [Setup](#setup) · [Run](#run) · [Demo script](#demo-script) · [API reference](#api-reference) · [Testing](#testing) · [Bugs found and fixed](#bugs-found-and-fixed) · [Code0](#ai-development-experience-with-code0) · [Design decisions](#design-decisions-and-trade-offs) · [Known limitations](#known-limitations) · [Roadmap](#what-id-build-next)
+[The scenario](#the-scenario) · [Features](#features) · [Quick start](#quick-start) · [Architecture](#architecture) · [Blast radius engine](#how-the-blast-radius-engine-works) · [Incident lifecycle](#incident-lifecycle) · [Setup](#setup) · [Run](#run) · [Demo script](#demo-script) · [API reference](#api-reference) · [Testing](#testing) · [Bugs found and fixed](#bugs-found-and-fixed) · [Code0](#ai-development-experience-with-code0) · [Design decisions](#design-decisions-and-trade-offs) · [Deploying](docs/DEPLOY.md) · [Known limitations](#known-limitations) · [Roadmap](#what-id-build-next)
 
 > **Short on time?** Read [The scenario](#the-scenario) (1 minute), run the [Demo script](#demo-script) (2 minutes), then skim [Bugs found and fixed](#bugs-found-and-fixed). That is the whole story.
 
@@ -142,7 +142,7 @@ Full setup notes are [below](#setup).
 
 Four layers, one rule: each layer talks only to the next, and the part that matters most (the engine) talks to nobody.
 
-**Stack:** MongoDB with Mongoose 8 · Express 4 · React 18 with Vite · Node 20+ · Zod 4 · React Flow · Tailwind CSS 4 · Jest 30 and Supertest with an in-memory MongoDB.
+**Stack:** MongoDB with Mongoose 9 · Express 4 · React 18 with Vite · Node 20.19+ · Zod 4 · React Flow · Tailwind CSS 4 · Jest 30 and Supertest with an in-memory MongoDB.
 
 ```mermaid
 flowchart LR
@@ -223,7 +223,7 @@ Each metric averages the incidents that reached its timestamp. An open incident 
 
 Three commands from a fresh clone to a running show.
 
-**Prerequisites:** Node 20 or newer, and MongoDB (local, or a free Atlas cluster).
+**Prerequisites:** Node 20.19 or newer, and MongoDB (local, or a free Atlas cluster).
 
 ```bash
 git clone <this repo>
@@ -301,7 +301,7 @@ Error codes: `VALIDATION_ERROR`, `INVALID_ID` (400) · `NOT_FOUND` (404) · `ALR
 
 The numbers above can be trusted because the tests came first.
 
-**204 tests in 17 suites. 94% statement coverage overall and 100% line coverage of the engine.** Each test starts from a clean in-memory database, so none depends on another.
+**209 tests in 18 suites. 94% statement coverage overall and 100% line coverage of the engine.** Each test starts from a clean in-memory database, so none depends on another.
 
 ```bash
 cd server
@@ -350,7 +350,8 @@ The server graph shows the layering from the outside: `app.js` fans out to the r
 
 ## Design decisions and trade-offs
 
-The choices I would defend in a code review, and what each one costs.
+- **Mongoose 9, not the spec's 8.** Mongoose 8 bundles a MongoDB driver with a critical advisory affecting `mongodb+srv` connections, which is what Atlas uses. Version 9 ships the patched driver. The only change needed was in the test setup (the new driver loads OS info with a dynamic import that Jest's sandbox forbids, so tests pass it in directly); the application code is unchanged.
+  The choices I would defend in a code review, and what each one costs.
 
 - **Pure engine, thin layers.** The riskiest logic is testable without a database, and the preview cannot drift from what is saved.
 - **Snapshot of the radius on the incident, plus a live one.** The saved `blastRadius` is never rewritten, so the report shows what the crew saw at the time even if the rig is edited later. Open incidents also carry a `liveRadius`, computed on read from the rig as it is now, so a light plugged in after the failure still shows as affected on the Rig, Stage and Dashboard.
@@ -359,6 +360,15 @@ The choices I would defend in a code review, and what each one costs.
 - **Cycles rejected on write.** Every `feeds` change is checked by a search from the edited node and refused with the loop path (422).
 - **Polling rather than sockets.** Five-second polling is simple, stateless and deployable anywhere. Push updates are the natural next step.
 - **Two optional additions to the specified data model:** `Incident.blastRadius.reasons`, so the incident page can explain its result, and `Equipment.position` and `zone`, so the stage plan can show where items hang. The engine ignores both.
+
+## Deploying
+
+The live version runs on MongoDB Atlas (data), Render (API) and Vercel (website), all on free plans. The repo carries the configuration for each (`render.yaml`, `vercel.json`, `netlify.toml`), and [docs/DEPLOY.md](docs/DEPLOY.md) is the click-by-click guide, including a troubleshooting table.
+
+- The free API sleeps when idle, so the first request after a quiet spell can take up to a minute. The app says so while it waits.
+- Settings are forgiving on purpose: a trailing slash in `CLIENT_ORIGIN` or a missing `/api` in `VITE_API_URL` is corrected instead of breaking the site.
+- Analytics are anonymous page-view counts only. No cookies, no personal data.
+- Anyone with the link can change the demo data, since there are no accounts (see below). `npm run seed` restores it.
 
 ## Known limitations
 

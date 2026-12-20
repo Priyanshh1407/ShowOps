@@ -7,7 +7,10 @@ let mongod;
 
 beforeAll(async () => {
   mongod = await MongoMemoryServer.create();
-  await mongoose.connect(mongod.getUri());
+  // MongoDB driver 7 loads its OS info with a dynamic import(), which Jest's sandbox forbids, so the
+  // handshake loses its "driver" part and the server refuses it. Passing os in directly avoids that.
+  // Only the tests need this; the real server runs outside Jest.
+  await mongoose.connect(mongod.getUri(), { runtimeAdapters: { os: require('os') } });
 });
 
 afterEach(async () => {

@@ -3,18 +3,18 @@
 Phases 0–7 follow the build spec. Phase 8 (deploy) was added on top of it.
 Each phase ends with a commit on `main` so Code0's index stays current.
 
-| Phase                   | Status | Done when                                                                        |
-| ----------------------- | ------ | -------------------------------------------------------------------------------- |
-| 0. Setup                | Done   | Monorepo, root scripts, ESLint + Prettier                                        |
-| 1. Foundations          | Done   | `/api/health` returns DB status, health test green                               |
-| 2. Seed + engine        | Done   | Worked examples 1, 3, 4, 5, 6 green                                              |
-| 3. APIs + state machine | Done   | Lifecycle works through Supertest                                                |
-| 4. Backup feature       | Done   | FOH-CON example shows backup (adds `backup` to Equipment)                        |
-| 4b. Arena-scale show    | Done   | Second seed show (~300 items, 150 cues) and a performance test                   |
-| 5. Frontend             | Done   | Demo script runs in the browser                                                  |
-| 6. Report + metrics     | Done   | Report matches hand calculation (fixed-time tests)                               |
-| 7. Test, explain, ship  | Done   | README, BUGS.md, manual testing guide, in-app Guide, demo GIF, Code0 screenshots |
-| 8. Deploy               |        | Public demo URL works from a fresh browser                                       |
+| Phase                   | Status | Done when                                                                          |
+| ----------------------- | ------ | ---------------------------------------------------------------------------------- |
+| 0. Setup                | Done   | Monorepo, root scripts, ESLint + Prettier                                          |
+| 1. Foundations          | Done   | `/api/health` returns DB status, health test green                                 |
+| 2. Seed + engine        | Done   | Worked examples 1, 3, 4, 5, 6 green                                                |
+| 3. APIs + state machine | Done   | Lifecycle works through Supertest                                                  |
+| 4. Backup feature       | Done   | FOH-CON example shows backup (adds `backup` to Equipment)                          |
+| 4b. Arena-scale show    | Done   | Second seed show (~300 items, 150 cues) and a performance test                     |
+| 5. Frontend             | Done   | Demo script runs in the browser                                                    |
+| 6. Report + metrics     | Done   | Report matches hand calculation (fixed-time tests)                                 |
+| 7. Test, explain, ship  | Done   | README, BUGS.md, manual testing guide, in-app Guide, demo GIF, Code0 screenshots   |
+| 8. Deploy               | Ready  | Code done and rehearsed; accounts and URLs are the only steps left (see DEPLOY.md) |
 
 ## Deviations from the spec's data model
 
@@ -26,34 +26,31 @@ Both are additive and optional, so the spec's examples and tests are unaffected.
 
 ## Phase 8 — Deploy
 
-Target (all have free tiers): **MongoDB Atlas** (database) · **Render** web service (API) ·
-**Vercel** or **Netlify** (static React build).
+The full step-by-step is [DEPLOY.md](DEPLOY.md). Summary: **MongoDB Atlas** (database) · **Render** web
+service (API) · **Vercel** (website), all free.
 
-Steps:
+Done in the repo:
 
-1. Atlas: create an M0 cluster, a database user, and allow Render's outbound IPs
-   (or 0.0.0.0/0 for the demo). Copy the `mongodb+srv://` URI.
-2. Render: root directory `server`, build `npm install`, start `npm start`,
-   health check path `/api/health`. Env vars: `MONGODB_URI`, `CLIENT_ORIGIN`
-   (the client's production URL). `PORT` is provided by Render.
-3. Run the seed once against Atlas: `MONGODB_URI=<atlas uri> npm run seed`.
-4. Client: build `npm run build`, output `dist`, env `VITE_API_URL=<render url>/api`. The SPA rewrite is already in place (`client/vercel.json` for Vercel, `client/public/_redirects` for Netlify).
-   Add an SPA rewrite (all paths → `/index.html`) so React Router deep links work.
-5. Smoke test: run the demo script against the live URLs; add the link to the README.
+- Mongoose upgraded 8 → 9 (driver 7.9, which fixes the `mongodb+srv` advisory); all tests green. The test
+  setup passes `runtimeAdapters: { os }` because driver 7 loads OS info with a dynamic `import()`, which
+  Jest's sandbox forbids.
+- `engines.node` is `>=20.19` (Mongoose 9's requirement); Render gets `NODE_VERSION=22`.
+- Host configs at the repo root: `render.yaml`, `vercel.json` (build, output folder, SPA rewrite),
+  `netlify.toml` plus `client/public/_redirects`.
+- Typo-proofing: `CLIENT_ORIGIN` tolerates a trailing slash, spaces and a comma-separated list;
+  `VITE_API_URL` gets `/api` appended if missing; the DB connection waits 15 s before giving up.
+- Anonymous visit counting through Vercel Web Analytics (production builds only).
+- Rehearsed locally in production mode with Render's exact build and start commands, a production client
+  build, and cross-origin POST, PATCH and DELETE from the browser.
 
-Already in place for this:
+Left for the owner (needs accounts and secrets): create the Atlas user and network rule, create the Render
+and Vercel projects, set the three environment variables, seed once, run the smoke test against the live
+URL, and put the link in the README.
 
-- `PORT`, `MONGODB_URI` and `CLIENT_ORIGIN` come from the environment (`server/.env.example`).
-- `app.js`/`server.js` split; `npm start` runs plain `node`, no nodemon.
-- `/api/health` pings the DB and returns 503 when it is down, so a platform health
-  check sees a real failure.
+Notes:
 
-Open items to settle before deploying:
-
-- **Mongoose / MongoDB driver advisory.** Mongoose 8 (the spec's version) pins
-  `mongodb ~6.20`, which has a critical advisory on `mongodb+srv` SRV validation,
-  fixed only in driver 7.8+ (Mongoose 9). Atlas uses `mongodb+srv`, so upgrade to
-  Mongoose 9 before this phase, rerun the tests, and note the deviation in the README.
-- Render's free tier sleeps when idle: the first request can take ~30 s. Mention it
-  in the README, or ping `/api/health` before a demo.
-- Add `app.set('trust proxy', 1)` if anything later relies on the client IP.
+- Render's free tier sleeps when idle: the first request can take about a minute.
+- Atlas M0 clusters pause after long inactivity (about 60 days). Resume from the Atlas dashboard.
+- There are no accounts, so anyone with the link can edit the demo data. `npm run seed` restores it.
+- `react-router-dom` 6 has advisories fixed only in 7.x (open redirect, slow matching). Not reachable in
+  this plain client-side app, and left as is to stay on the spec's version.
