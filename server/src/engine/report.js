@@ -15,14 +15,14 @@ const SEVERITIES = ['SEV1', 'SEV2', 'SEV3'];
 function buildReport(incidents) {
   const isOpen = (i) => OPEN_STATUSES.includes(i.status);
 
-  // Metrics skip open incidents entirely, so a still-burning fault never drags MTTR down.
-  const closed = incidents.filter((i) => !isOpen(i));
+  // Each metric averages the incidents that reached its timestamp. An open incident that is
+  // acknowledged or mitigated counts towards MTTA / MTTM; it has no resolvedAt, so it never
+  // reaches MTTR. Open incidents are also listed apart below.
 
   const departments = [...new Set(incidents.map((i) => i.department))].sort();
   const byDepartment = departments.map((department) => ({
     department,
-    ...computeMetrics(closed.filter((i) => i.department === department)),
-    openCount: incidents.filter((i) => i.department === department && isOpen(i)).length,
+    ...computeMetrics(incidents.filter((i) => i.department === department)),
   }));
 
   const bySeverity = Object.fromEntries(
@@ -59,7 +59,7 @@ function buildReport(incidents) {
   });
 
   return {
-    overall: computeMetrics(closed),
+    overall: computeMetrics(incidents),
     totalIncidents: incidents.length,
     byDepartment,
     bySeverity,

@@ -35,9 +35,9 @@ export function ReportView({ report }) {
         </h1>
         <p className="mt-2 text-sm text-dim">
           {report.totalIncidents} incident{report.totalIncidents === 1 ? '' : 's'} logged ·{' '}
-          {overall.count} finished
+          {overall.count - overall.openCount} finished
           {openIncidents.length > 0 &&
-            ` · ${openIncidents.length} still open, left out of the averages`}
+            ` · ${openIncidents.length} still open, counted only where they have reached a stage`}
         </p>
       </div>
 
@@ -74,7 +74,7 @@ export function ReportView({ report }) {
                       <td className="py-2">
                         <Tape department={d.department} /> {d.department}
                       </td>
-                      <td className="text-right">{d.count}</td>
+                      <td className="text-right">{d.count - d.openCount}</td>
                       <td className="text-right">{d.openCount}</td>
                       <td className="text-right">{dur(d.mttaSec)}</td>
                       <td className="text-right">{dur(d.mttmSec)}</td>

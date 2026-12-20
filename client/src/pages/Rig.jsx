@@ -44,6 +44,8 @@ export function layout(equipment) {
 
   const fx = tiers[4];
   const perCol = fx.length > 60 ? 24 : 16;
+  // Small shows use the wide boxes, so their columns sit further apart.
+  const colW = equipment.length > 60 ? FX_W : 122;
   const fxCols = Math.max(1, Math.ceil(fx.length / perCol));
   const fxHeight = Math.min(fx.length, perCol) * FX_ROW;
   const tallest = Math.max(fxHeight, ...tiers.slice(0, 4).map((t) => t.length * ROW));
@@ -56,7 +58,7 @@ export function layout(equipment) {
   const fxOffset = (tallest - fxHeight) / 2;
   fx.forEach((e, i) => {
     pos[e._id] = {
-      x: COL_X[4] + Math.floor(i / perCol) * FX_W,
+      x: COL_X[4] + Math.floor(i / perCol) * colW,
       y: fxOffset + (i % perCol) * FX_ROW,
     };
   });
@@ -222,7 +224,7 @@ export default function Rig() {
               nodes={graph.nodes}
               edges={graph.edges}
               nodeTypes={nodeTypes}
-              colorMode="dark"
+              className="dark"
               fitView
               fitViewOptions={{ padding: 0.08 }}
               minZoom={0.08}

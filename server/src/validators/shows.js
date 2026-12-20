@@ -5,14 +5,14 @@ const SHOW_STATUSES = ['planned', 'live', 'ended'];
 const createShow = z.object({
   name: z.string().trim().min(1).max(120),
   venue: z.string().trim().min(1).max(200),
-  date: z.coerce.date(),
+  date: z.coerce.date({ error: 'Enter a valid date, e.g. 2027-01-31' }),
 });
 
 const updateShow = z
   .object({
     name: z.string().trim().min(1).max(120),
     venue: z.string().trim().min(1).max(200),
-    date: z.coerce.date(),
+    date: z.coerce.date({ error: 'Enter a valid date, e.g. 2027-01-31' }),
     status: z.enum(SHOW_STATUSES),
   })
   .partial()

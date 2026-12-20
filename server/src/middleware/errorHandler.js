@@ -68,6 +68,11 @@ function toErrorBody(err) {
     return { status: 400, code: 'VALIDATION_ERROR', message: 'Malformed JSON body' };
   }
 
+  // Body bigger than the 100kb limit in app.js, raised by express.json().
+  if (err && err.type === 'entity.too.large') {
+    return { status: 413, code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large' };
+  }
+
   return null;
 }
 

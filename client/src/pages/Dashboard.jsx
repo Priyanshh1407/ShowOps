@@ -105,11 +105,15 @@ export default function Dashboard() {
   useEffect(() => {
     const onKey = (e) => {
       if (logging || !view || e.target.closest('input, textarea, select, button')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return; // leave browser shortcuts like Ctrl+L alone
       if (e.code === 'Space') {
         e.preventDefault();
         move({ step: 1 });
       } else if (e.key === 'ArrowLeft' && view.show.currentCue > 0) move({ step: -1 });
-      else if (e.key.toLowerCase() === 'l') setLogging(true);
+      else if (e.key.toLowerCase() === 'l') {
+        e.preventDefault(); // otherwise the keystroke lands in the modal's filter box
+        setLogging(true);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

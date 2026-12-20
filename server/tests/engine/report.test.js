@@ -78,19 +78,35 @@ describe('buildReport', () => {
     expect(buildReport(withMitigating).overall.mttmSec).toBe(307);
   });
 
-  it('excludes open incidents from every metric and lists them separately', () => {
-    const open = inc('DIM-3', 'lighting', 'SEV2', 'mitigating', {
+  it('an open incident counts towards MTTA and MTTM once it has them, never towards MTTR', () => {
+    // Mitigated but not resolved: ack 20 s, mitigated 200 s, no resolvedAt.
+    const open = inc('DIM-3', 'lighting', 'SEV2', 'mitigated', {
       detectedAt: 5000,
-      acknowledgedAt: 5010,
+      acknowledgedAt: 5020,
+      mitigatedAt: 5200,
     });
 
     const report = buildReport([...incidents, open]);
 
-    expect(report.overall).toMatchObject({ count: 3, mttaSec: 60, mttrSec: 1000 });
+    expect(report.overall).toMatchObject({
+      count: 4,
+      openCount: 1,
+      mttaSec: 50, // (30 + 90 + 60 + 20) / 4
+      mttmSec: 280, // (300 + 500 + 120 + 200) / 4
+      mttrSec: 1000, // the open one has no resolvedAt, so still (900 + 1500 + 600) / 3
+    });
     expect(report.openIncidents).toHaveLength(1);
-    expect(report.openIncidents[0]).toMatchObject({ equipmentCode: 'DIM-3', status: 'mitigating' });
+    expect(report.openIncidents[0]).toMatchObject({ equipmentCode: 'DIM-3', status: 'mitigated' });
     expect(report.totalIncidents).toBe(4);
     expect(report.byDepartment.find((d) => d.department === 'lighting').openCount).toBe(1);
+  });
+
+  it('an open incident that is not acknowledged yet changes no metric', () => {
+    const fresh = inc('DIM-3', 'lighting', 'SEV3', 'detected', { detectedAt: 7000 });
+
+    const { overall } = buildReport([...incidents, fresh]);
+
+    expect(overall).toMatchObject({ mttaSec: 60, mttmSec: 307, mttrSec: 1000 });
   });
 
   it('counts incidents per severity, including severities with none', () => {

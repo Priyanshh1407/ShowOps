@@ -1,0 +1,487 @@
+{
+  "info": {
+    "name": "ShowOps API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Set the api variable (default http://localhost:4000/api). Run GET /shows first and copy ids into the variables."
+  },
+  "variable": [
+    {
+      "key": "api",
+      "value": "http://localhost:4000/api"
+    },
+    {
+      "key": "showId",
+      "value": ""
+    },
+    {
+      "key": "equipmentId",
+      "value": ""
+    },
+    {
+      "key": "cueId",
+      "value": ""
+    },
+    {
+      "key": "incidentId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/health",
+              "host": ["{{api}}"],
+              "path": ["health"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shows",
+      "item": [
+        {
+          "name": "List shows",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/shows",
+              "host": ["{{api}}"],
+              "path": ["shows"]
+            }
+          }
+        },
+        {
+          "name": "Create show",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api}}/shows",
+              "host": ["{{api}}"],
+              "path": ["shows"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test show\",\n  \"venue\": \"Test hall\",\n  \"date\": \"2027-01-31\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get show",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/shows/{{showId}}",
+              "host": ["{{api}}"],
+              "path": ["shows", "{{showId}}"]
+            }
+          }
+        },
+        {
+          "name": "Move cue pointer",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api}}/shows/{{showId}}/cue",
+              "host": ["{{api}}"],
+              "path": ["shows", "{{showId}}", "cue"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cue\": 12\n}"
+            }
+          }
+        },
+        {
+          "name": "Bad cue pointer (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api}}/shows/{{showId}}/cue",
+              "host": ["{{api}}"],
+              "path": ["shows", "{{showId}}", "cue"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cue\": 99\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete show",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/shows/{{showId}}",
+              "host": ["{{api}}"],
+              "path": ["shows", "{{showId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Equipment",
+      "item": [
+        {
+          "name": "List equipment",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/shows/{{showId}}/equipment",
+              "host": ["{{api}}"],
+              "path": ["shows", "{{showId}}", "equipment"]
+            }
+          }
+        },
+        {
+          "name": "Create equipment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api}}/shows/{{showId}}/equipment",
+              "host": ["{{api}}"],
+              "path": ["shows", "{{showId}}", "equipment"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"PAR-13\",\n  \"name\": \"PAR can 13\",\n  \"type\": \"fixture\",\n  \"department\": \"lighting\",\n  \"position\": {\n    \"x\": 50,\n    \"y\": 31\n  },\n  \"zone\": \"Truss 2\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Missing type (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api}}/shows/{{showId}}/equipment",
+              "host": ["{{api}}"],
+              "path": ["shows", "{{showId}}", "equipment"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"X-1\",\n  \"name\": \"x\",\n  \"department\": \"lighting\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update / place equipment",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api}}/equipment/{{equipmentId}}",
+              "host": ["{{api}}"],
+              "path": ["equipment", "{{equipmentId}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"position\": {\n    \"x\": 50,\n    \"y\": 31\n  },\n  \"zone\": \"Truss 2\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete equipment (409 if in use)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/equipment/{{equipmentId}}",
+              "host": ["{{api}}"],
+              "path": ["equipment", "{{equipmentId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cues",
+      "item": [
+        {
+          "name": "List cues with status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/shows/{{showId}}/cues",
+              "host": ["{{api}}"],
+              "path": ["shows", "{{showId}}", "cues"]
+            }
+          }
+        },
+        {
+          "name": "Create cue",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api}}/shows/{{showId}}/cues",
+              "host": ["{{api}}"],
+              "path": ["shows", "{{showId}}", "cues"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"number\": 41,\n  \"label\": \"Extra\",\n  \"startOffsetSec\": 4900,\n  \"fixtures\": [],\n  \"criticalFixtures\": []\n}"
+            }
+          }
+        },
+        {
+          "name": "Update cue",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api}}/cues/{{cueId}}",
+              "host": ["{{api}}"],
+              "path": ["cues", "{{cueId}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Renamed\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete cue",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/cues/{{cueId}}",
+              "host": ["{{api}}"],
+              "path": ["cues", "{{cueId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Incidents",
+      "item": [
+        {
+          "name": "Blast radius preview",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api}}/shows/{{showId}}/blast-radius/preview",
+              "host": ["{{api}}"],
+              "path": ["shows", "{{showId}}", "blast-radius", "preview"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"equipmentId\": \"{{equipmentId}}\",\n  \"failureMode\": \"no_output\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Log incident",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api}}/shows/{{showId}}/incidents",
+              "host": ["{{api}}"],
+              "path": ["shows", "{{showId}}", "incidents"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"equipmentId\": \"{{equipmentId}}\",\n  \"failureMode\": \"no_output\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List incidents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/shows/{{showId}}/incidents",
+              "host": ["{{api}}"],
+              "path": ["shows", "{{showId}}", "incidents"]
+            }
+          }
+        },
+        {
+          "name": "Get incident",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/incidents/{{incidentId}}",
+              "host": ["{{api}}"],
+              "path": ["incidents", "{{incidentId}}"]
+            }
+          }
+        },
+        {
+          "name": "Acknowledge",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api}}/incidents/{{incidentId}}/status",
+              "host": ["{{api}}"],
+              "path": ["incidents", "{{incidentId}}", "status"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"acknowledged\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Jump to resolved (409)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api}}/incidents/{{incidentId}}/status",
+              "host": ["{{api}}"],
+              "path": ["incidents", "{{incidentId}}", "status"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"resolved\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Add note",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api}}/incidents/{{incidentId}}/timeline",
+              "host": ["{{api}}"],
+              "path": ["incidents", "{{incidentId}}", "timeline"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Called the venue electrician\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Tick runbook step",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{api}}/incidents/{{incidentId}}/runbook-step",
+              "host": ["{{api}}"],
+              "path": ["incidents", "{{incidentId}}", "runbook-step"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stepIndex\": 0\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Report",
+      "item": [
+        {
+          "name": "Post-show report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{api}}/shows/{{showId}}/report",
+              "host": ["{{api}}"],
+              "path": ["shows", "{{showId}}", "report"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,5 @@
 # Code0 usage log (draft — moves into the README in Phase 7)
 
-Review every entry and edit it into your own words before submitting. Only keep what really happened.
-
 ### 1. Trace the incident-create flow
 
 - **Goal:** confirm that `POST /api/shows/:id/incidents` follows the layering rule
@@ -92,24 +90,45 @@ Review every entry and edit it into your own words before submitting. Only keep 
   commit with a `Co-authored-by: Code-Zero` trailer. I split it into a code commit and a docs commit before pushing.
 - **Outcome:** commit `80b7f02`.
 
-### 5. Client API check (log #5)
+### 5. Does the client match the API? (log #5)
 
-- **Dry run first:** I asked the question before the client existed. Code0 said there were no client calls (correct),
-  checked `server/scripts/smoke.js` against the routes instead, and corrected its own earlier answer about the backup
-  feature. Screenshots: [1](log5-dry-run-1.png), [2](log5-dry-run-2.png), [3](log5-dry-run-3.png).
-- **Real run** (Chat, Normal mode, after the client was pushed in `e627657`): "List every API call the client makes and
-  check each against the server routes and response shapes." Screenshots:
-  [1](log5-client-api-check-1.png), [2](log5-client-api-check-2.png), [3](log5-client-api-check-3.png).
-- **What it said:** 12 calls, all through `client/src/api.js`, each matched to its route, validator and the response
-  fields the UI reads, with no mismatch. It opened with a correction of its previous answer ("client/ was empty. That
-  was wrong"), because its first search ran before the push was indexed.
-- **What I verified myself:** a grep of `api.*` in the client finds exactly those 12 methods in use; `api.js` defines
-  five more that nothing calls yet (`health`, `createShow`, `createCue`, `updateCue`, `deleteCue`), as it said. The
-  response envelope and the 204 handling match `server/src/middleware/errorHandler.js` and the controllers.
-- **Two observations I kept, neither a contract break:** the dashboard polls four endpoints every 5 s and
-  `listCues` re-runs the blast-radius engine for every active incident each time, so its cost grows with open
-  incidents (fine at 42 or 150 cues; noted as a trade-off). And `getIncident` can return `equipment: null` for an
-  incident whose item was deleted after it resolved (the server only blocks deleting items with open incidents); the
-  incident page reads it with `?.`.
-- **Outcome:** a clean pass, so no code change. It is kept as an entry because it is evidence the layers line up, not
-  because it found a bug.
+I asked this twice. The first time was too early: the client didn't exist yet, so Code0 told me there was nothing to
+check, then went and checked `server/scripts/smoke.js` against the routes instead and fixed its own earlier answer
+about the backup feature ([1](log5-dry-run-1.png), [2](log5-dry-run-2.png), [3](log5-dry-run-3.png)).
+
+The real run was in Chat (Normal mode) after I pushed the client in `e627657`. I asked it to list every API call the
+client makes and check each one against the server routes and response shapes
+([1](log5-client-api-check-1.png), [2](log5-client-api-check-2.png), [3](log5-client-api-check-3.png)).
+It found 12 calls, all going through `client/src/api.js`, and matched each to its route, validator and the fields the
+UI reads. No mismatch. It also started by saying its first answer ("client/ was empty") was wrong, because the push
+hadn't been indexed when it first searched.
+
+I grepped the client for `api.` myself and got the same 12. `api.js` defines five more that nothing calls yet
+(`health`, `createShow`, `createCue`, `updateCue`, `deleteCue`), which it also said. I checked the response envelope
+and the 204 handling against `errorHandler.js` and the controllers too.
+
+Two things I wrote down but didn't change. The dashboard polls four endpoints every 5 seconds, and `listCues` re-runs
+the blast-radius engine for each active incident every time, so that gets more expensive with more open incidents. It's
+fine at 42 or 150 cues. And `getIncident` can return `equipment: null` if the item was deleted after the incident
+resolved, since the server only blocks deleting items with open incidents. The incident page already handles that.
+
+Nothing to fix, so no code change. I kept the entry because it shows the layers line up.
+
+### 6. Report metrics (log #6)
+
+After pushing the report (`7d28083`) I asked Chat, in Normal mode: does MTTM read `mitigatedAt` or `mitigatingAt`,
+and are open incidents excluded from every metric? ([screenshot](log6-report-metrics.png))
+
+First part was fine: MTTM reads `mitigatedAt` (`incidentState.js` line 94) and two tests pin it. The second part
+found a real bug. In `report.js` I had filtered out every open incident before computing anything, but `mitigated`
+counts as open. So an incident that was mitigated and not yet resolved never showed up in MTTM, even though it has a
+`mitigatedAt`.
+
+I went back to the spec: it says open incidents are excluded from **MTTR**, not from all three. So my filter was
+stricter than it should be and was throwing away good MTTA and MTTM data. Code0 was right.
+
+The fix was to compute the metrics over all incidents. Each metric only averages incidents that reached that
+timestamp, so an open one counts towards MTTA or MTTM once it has them, and never towards MTTR because it has no
+`resolvedAt`. Open incidents are still listed separately on the report. I added two tests with fixed times: a
+mitigated-but-open incident moves MTTA to 50 and MTTM to 280 but leaves MTTR at 1000 (worked out by hand), and a
+freshly detected one changes nothing. 185 tests pass.
