@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>ShowOps dashboard mockup v3 (rough design, not the real client)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  /* Direction: a lighting-desk booth at night. Layout: cue + incidents on the left, impact timeline + rig plot on the right.
+     Drafting-sheet details (crop marks, plot grid, title block); colour is reserved for status. */
+  :root {
+    --ink: #0c0e10; --panel: #131619; --panel2: #191d21; --rule: #262b31; --faint: #4a515a;
+    --dim: #8a909a; --paper: #ece6d8;
+    --crit: #ff4b4b; --warn: #ffa21f; --ok: #46c98a; --info: #58a6ff;
+    --display: "Big Shoulders Display", "Barlow Condensed", Impact, sans-serif;
+    --body: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--ink); color: var(--paper); font: 14px/1.45 var(--body); }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .eyebrow { font: 500 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+
+  /* top bar */
+  .top { display: flex; align-items: center; gap: 32px; padding: 0 28px; height: 52px; border-bottom: 1px solid var(--rule); background: var(--panel); }
+  .brand { font: 800 22px var(--display); letter-spacing: .14em; }
+  .top nav { display: flex; gap: 6px; height: 100%; }
+  .top nav a { display: grid; place-items: center; padding: 0 14px; color: var(--dim); text-decoration: none; font-weight: 500; border-bottom: 2px solid transparent; }
+  .top nav a.on { color: var(--paper); border-bottom-color: var(--paper); }
+  .top .right { margin-left: auto; display: flex; align-items: center; gap: 22px; }
+  .clock { font: 500 20px var(--mono); letter-spacing: .04em; }
+  .sync { display: flex; align-items: center; gap: 8px; color: var(--dim); font: 400 12px var(--mono); }
+  .sync i { width: 7px; height: 7px; background: var(--ok); display: inline-block; }
+
+  .wrap { display: grid; grid-template-columns: 372px 1fr; gap: 26px; padding: 28px; max-width: 1480px; margin: 0 auto; }
+  .col { display: grid; gap: 26px; align-content: start; }
+  .panel { position: relative; background: var(--panel); border: 1px solid var(--rule); border-radius: 2px; padding: 18px 20px; }
+  /* printer's crop marks just outside each panel corner */
+  .panel::before { content: ""; position: absolute; inset: -7px; pointer-events: none; --c: var(--faint);
+    background:
+      linear-gradient(var(--c), var(--c)) 0 0 / 9px 1px no-repeat, linear-gradient(var(--c), var(--c)) 0 0 / 1px 9px no-repeat,
+      linear-gradient(var(--c), var(--c)) 100% 0 / 9px 1px no-repeat, linear-gradient(var(--c), var(--c)) 100% 0 / 1px 9px no-repeat,
+      linear-gradient(var(--c), var(--c)) 0 100% / 9px 1px no-repeat, linear-gradient(var(--c), var(--c)) 0 100% / 1px 9px no-repeat,
+      linear-gradient(var(--c), var(--c)) 100% 100% / 9px 1px no-repeat, linear-gradient(var(--c), var(--c)) 100% 100% / 1px 9px no-repeat; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+
+  /* cue */
+  .cue-num { font: 800 208px/0.8 var(--display); letter-spacing: -.01em; margin: 10px 0 6px -6px; display: flex; align-items: flex-end; gap: 10px; }
+  .cue-num small { font: 600 30px var(--display); color: var(--dim); letter-spacing: .04em; padding-bottom: 8px; }
+  .cue-name { font: 600 22px var(--body); }
+  .cue-meta { color: var(--dim); font: 400 12px var(--mono); margin-top: 4px; }
+  .rail { display: grid; grid-template-columns: repeat(40, 1fr); gap: 2px; margin: 18px 0 16px; }
+  .rail i { height: 8px; background: var(--rule); }
+  .rail i.past { background: var(--faint); } .rail i.now { background: var(--paper); height: 14px; margin-top: -3px; }
+  .rail i.deg { background: #6c4a14; } .rail i.blk { background: var(--crit); }
+  .btns { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
+  button { font: 600 13px var(--body); color: var(--paper); background: var(--panel2); border: 1px solid var(--rule); border-radius: 2px; padding: 11px 14px; cursor: pointer; text-align: left; display: flex; justify-content: space-between; align-items: center; }
+  button kbd { font: 400 11px var(--mono); color: var(--dim); border: 1px solid var(--rule); padding: 0 5px; border-radius: 2px; }
+  button:hover { border-color: var(--dim); }
+  button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+  button.go { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+  button.go kbd { color: #5b574d; border-color: #b9b3a3; }
+  button.wide { grid-column: 1 / -1; }
+
+  /* incident tickets */
+  .ticket { display: grid; grid-template-columns: 62px 1fr; gap: 14px; padding: 14px 0; border-top: 1px solid var(--rule); }
+  .ticket:first-of-type { border-top: 0; padding-top: 0; }
+  .sev { font: 800 34px/0.9 var(--display); letter-spacing: .02em; }
+  .sev small { display: block; font: 500 10px var(--mono); letter-spacing: .12em; color: var(--dim); margin-top: 6px; }
+  .s1 { color: var(--crit); } .s2 { color: var(--warn); } .s3 { color: var(--info); }
+  .t-title { display: flex; align-items: center; gap: 8px; font: 500 15px var(--mono); }
+  .tape { width: 5px; height: 15px; display: inline-block; }
+  .t-sub { color: var(--dim); font-size: 12.5px; margin: 2px 0 10px; }
+  .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+  .steps i { height: 4px; background: var(--rule); } .steps i.on { background: var(--paper); }
+  .t-foot { display: flex; justify-content: space-between; margin-top: 6px; font: 400 11px var(--mono); color: var(--dim); }
+  .t-foot b { color: var(--paper); font-weight: 500; }
+  .ticket.hot .sev { animation: slow 2.4s steps(2, jump-none) infinite; }
+  @keyframes slow { 50% { opacity: .5; } }
+
+  /* impact timeline */
+  .chart { position: relative; height: 188px; margin-top: 34px; background:
+      repeating-linear-gradient(to top, transparent 0 46px, var(--rule) 46px 47px); border-bottom: 1px solid var(--faint); }
+  .bars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 3px; }
+  .bars i { flex: 1; background: var(--faint); min-height: 3px; }
+  .bars i.deg { background: var(--warn); } .bars i.blk { background: var(--crit); } .bars i.now { box-shadow: 0 5px 0 -0px var(--paper); }
+  .bars i.blk { animation: slow 2.4s steps(2, jump-none) infinite; }
+  .ylab { position: absolute; left: -2px; font: 400 10px var(--mono); color: var(--dim); transform: translateY(-110%); }
+  .note { position: absolute; top: -30px; transform: translateX(-50%); font: 500 11px var(--mono); white-space: nowrap; color: var(--paper); text-align: center; }
+  .note::after { content: ""; display: block; width: 1px; height: 12px; background: currentColor; margin: 2px auto 0; }
+  .note.w { color: var(--warn); } .note.c { color: var(--crit); }
+  .xaxis { position: relative; height: 18px; margin-top: 6px; font: 400 10px var(--mono); color: var(--dim); }
+  .xaxis span { position: absolute; transform: translateX(-50%); }
+
+  /* rig plot */
+  .plot { background: var(--panel); background-image:
+      linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+    background-size: 24px 24px; background-position: -1px -1px; }
+  .plot > * { position: relative; }
+  .plot::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, var(--panel) 100%); pointer-events: none; }
+  svg { width: 100%; display: block; }
+  .tier { fill: var(--dim); font: 500 10px var(--mono); letter-spacing: .14em; }
+  .n rect { fill: var(--panel2); stroke: var(--faint); }
+  .n text { fill: var(--paper); font: 500 11px var(--mono); text-anchor: middle; }
+  .n.bad rect { fill: #3a1618; stroke: var(--crit); stroke-width: 1.5; }
+  .n.bad text { fill: #ffd2d2; }
+  .fx { fill: var(--panel2); stroke: var(--dim); }
+  .fx.hit { fill: #46300c; stroke: var(--warn); stroke-width: 1.5; }
+  .fxl { fill: var(--dim); font: 400 10px var(--mono); }
+  .e { fill: none; stroke: var(--faint); stroke-width: 1; }
+  .e.pwr { stroke-dasharray: 2 4; stroke: #3a4048; }
+  .e.hot { stroke: var(--warn); stroke-width: 1.6; }
+  .titleblock { display: grid; grid-template-columns: repeat(5, auto); justify-content: end; border: 1px solid var(--faint); background: var(--panel); margin-top: 10px; width: fit-content; margin-left: auto; }
+  .titleblock div { padding: 5px 12px; border-left: 1px solid var(--faint); font: 400 10px var(--mono); color: var(--dim); }
+  .titleblock div:first-child { border-left: 0; }
+  .titleblock b { display: block; color: var(--paper); font-weight: 500; font-size: 11px; letter-spacing: .06em; }
+  .legend { display: flex; gap: 18px; color: var(--dim); font: 400 11px var(--mono); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border: 1.5px solid; margin-right: 6px; vertical-align: -1px; }
+
+  @media (max-width: 980px) { .wrap { grid-template-columns: 1fr; padding: 16px; } .top { padding: 0 16px; gap: 14px; } .top nav a { padding: 0 8px; } .clock, .sync { display: none; } .cue-num { font-size: 150px; } }
+  @media (prefers-reduced-motion: reduce) { .ticket.hot .sev, .bars i.blk { animation: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">SHOWOPS</span>
+  <nav><a class="on" href="#">Dashboard</a><a href="#">Rig</a><a href="#">Cues</a><a href="#">Report</a></nav>
+  <div class="right">
+    <span class="sync"><i></i>synced 2 s ago · polling 5 s</span>
+    <span class="clock">19:58:07</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="col">
+    <section class="panel">
+      <div class="head"><span class="eyebrow">Neon Nights Live · NSCI Dome</span><span class="eyebrow">Live</span></div>
+      <div class="cue-num"><span>10</span><small>/ 40</small></div>
+      <div class="cue-name">Verse 2 builds</div>
+      <div class="cue-meta">T+18:00 · 28 cues to go · 62 min left</div>
+      <div class="rail" id="rail" aria-hidden="true"></div>
+      <div class="btns">
+        <button>Back <kbd>←</kbd></button>
+        <button class="go">Next cue <kbd>Space</kbd></button>
+        <button class="wide">Log incident… <kbd>L</kbd></button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="head"><span class="eyebrow">Open incidents</span><span class="eyebrow mono">3 · worst first</span></div>
+      <article class="ticket hot">
+        <div class="sev s1">SEV1<small>12 MIN</small></div>
+        <div>
+          <div class="t-title"><span class="tape" style="background:var(--info)"></span>FOH-CON <span style="color:var(--dim)">freeze</span></div>
+          <div class="t-sub">Cue 10 is blocked now. Backup FOH-CON-B is available.</div>
+          <div class="steps"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+          <div class="t-foot"><span>detected</span><span>runbook <b>0/4</b></span></div>
+        </div>
+      </article>
+      <article class="ticket">
+        <div class="sev s2">SEV2<small>6 MIN</small></div>
+        <div>
+          <div class="t-title"><span class="tape" style="background:var(--info)"></span>DIM-3 <span style="color:var(--dim)">no_output</span></div>
+          <div class="t-sub">12 fixtures out. Cue 12 degraded in 04:00, cue 22 blocked.</div>
+          <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+          <div class="t-foot"><span>mitigating · acked in 1m 12s</span><span>runbook <b>2/5</b></span></div>
+        </div>
+      </article>
+      <article class="ticket">
+        <div class="sev s3">SEV3<small>11 MIN</small></div>
+        <div>
+          <div class="t-title"><span class="tape" style="background:#e2559b"></span>LED-WALL <span style="color:var(--dim)">degraded</span></div>
+          <div class="t-sub">Dead tile in the lower left. No remaining cue depends on it.</div>
+          <div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+          <div class="t-foot"><span>acknowledged</span><span>runbook <b>0/3</b></span></div>
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="panel">
+      <div class="head"><span class="eyebrow">Impact by cue · DIM-3 no_output</span><span class="eyebrow">Share of each cue's fixtures lost</span></div>
+      <div class="chart" id="chart">
+        <span class="ylab" style="bottom:94px">50%</span><span class="ylab" style="bottom:188px">100%</span>
+        <div class="bars" id="bars"></div>
+      </div>
+      <div class="xaxis" id="xaxis"></div>
+    </section>
+
+    <section class="panel plot">
+      <div class="head"><span class="eyebrow">Rig plot · failure path</span>
+        <span class="legend"><span><i style="border-color:var(--crit);background:#3a1618"></i>failed</span><span><i style="border-color:var(--warn);background:#46300c"></i>affected</span><span><i style="border-color:var(--dim)"></i>ok</span></span></div>
+      <svg id="rig" viewBox="0 0 820 350" role="img" aria-label="Rig plot: DIM-3 has failed, PAR-1 to PAR-12 are affected"></svg>
+      <div class="titleblock">
+        <div>DRAWING<b>RIG PLOT</b></div><div>SHOW<b>NEON NIGHTS LIVE</b></div><div>SHEET<b>2 / 6</b></div><div>REV<b>14</b></div><div>BACKUP<b>NONE FOR DIM-3</b></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  // cue rail: 40 ticks
+  const NOW = 10, BLOCKED = 22;
+  const rail = document.getElementById('rail');
+  for (let i = 1; i <= 40; i++) {
+    const t = document.createElement('i');
+    t.className = i < NOW ? 'past' : i === NOW ? 'now' : i === BLOCKED ? 'blk' : (i >= 12 ? 'deg' : '');
+    rail.appendChild(t);
+  }
+
+  // impact bars: share of each cue's fixtures lost (cue 10..40)
+  const share = {12:.22,13:.18,14:.26,15:.22,16:.18,17:.3,18:.26,19:.22,20:.18,21:.26,22:1,23:.2,24:0,25:.16,26:.24,27:0,28:.2,29:.28,30:0,31:.18,32:.22,33:0,34:.26,35:.2,36:.16,37:0,38:.22,39:.18,40:.24};
+  const bars = document.getElementById('bars'), H = 188;
+  for (let c = 10; c <= 40; c++) {
+    const v = share[c] || 0, b = document.createElement('i');
+    b.style.height = v ? Math.max(6, v * H) + 'px' : '';
+    b.className = c === BLOCKED ? 'blk' : v ? 'deg' : '';
+    if (c === NOW) b.classList.add('now');
+    b.title = 'Cue ' + c + ': ' + Math.round(v * 100) + '% of fixtures lost';
+    bars.appendChild(b);
+  }
+  const chart = document.getElementById('chart'), pct = (c) => ((c - 10 + 0.5) / 31 * 100) + '%';
+  [[10,'NOW',''],[12,'CUE 12 · 04:00','w'],[22,'CUE 22 BLOCKED · 24:00','c']].forEach(([c, t, k]) => {
+    const n = document.createElement('div'); n.className = 'note ' + k; n.style.left = pct(c); n.textContent = t; chart.appendChild(n);
+  });
+  const xa = document.getElementById('xaxis');
+  [10,15,20,25,30,35,40].forEach((c) => { const s = document.createElement('span'); s.style.left = pct(c); s.textContent = c; xa.appendChild(s); });
+
+  // rig plot
+  const NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('rig');
+  const el = (tag, a, txt) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt) e.textContent = txt; svg.appendChild(e); return e; };
+  const W = 84, Hh = 26, C = { PD: 70, CON: 200, DMX: 335, DIM: 490 };
+  [['POWER', C.PD], ['CONSOLE', C.CON], ['DMX', C.DMX], ['DIMMERS', C.DIM], ['FIXTURES', 700]].forEach(([t, x]) => el('text', { class: 'tier', x: x - (t === 'FIXTURES' ? 48 : 40), y: 16 }, t));
+  const N = {
+    'PD-1': [C.PD, 120], 'PD-2': [C.PD, 280], 'FOH-CON': [C.CON, 280], 'FOH-CON-B': [C.CON, 326],
+    'DMX-U1': [C.DMX, 326], 'DMX-U2': [C.DMX, 160],
+    'DIM-1': [C.DIM, 60], 'DIM-2': [C.DIM, 130], 'DIM-3': [C.DIM, 200], 'DIM-4': [C.DIM, 270],
+  };
+  const FX = { FRT: [700, 60], BLD: [700, 130], CYC: [700, 270] }; // single fixtures
+  const edge = (a, b, cls) => { // from right edge of a to left edge of b
+    const x1 = a[0] + W / 2, y1 = a[1], x2 = b[0] - (b.w || W / 2), y2 = b[1], m = (x1 + x2) / 2;
+    el('path', { class: 'e ' + (cls || ''), d: `M${x1} ${y1} C${m} ${y1} ${m} ${y2} ${x2} ${y2}` });
+  };
+  ['DIM-1','DIM-2','DIM-3','DIM-4'].forEach((d) => { edge(N['PD-1'], N[d], 'pwr'); edge(N['DMX-U2'], N[d]); });
+  edge(N['PD-2'], N['FOH-CON']); edge(N['PD-2'], N['FOH-CON-B'], 'pwr');
+  edge(N['FOH-CON'], N['DMX-U1']); edge(N['FOH-CON'], N['DMX-U2']);
+  edge(N['DIM-1'], Object.assign([700, 60], { w: 8 })); edge(N['DIM-2'], Object.assign([700, 130], { w: 8 })); edge(N['DIM-4'], Object.assign([700, 270], { w: 8 }));
+  edge(N['DIM-3'], Object.assign([652, 200], { w: 12 }), 'hot');
+  edge(N['DMX-U1'], Object.assign([652, 326], { w: 12 }));
+  for (const id in N) {
+    const [x, y] = N[id], bad = id === 'DIM-3';
+    const g = el('g', { class: 'n' + (bad ? ' bad' : '') });
+    g.appendChild(Object.assign(document.createElementNS(NS, 'rect'), {}));
+    const r = g.lastChild; [['x', x - W / 2], ['y', y - Hh / 2], ['width', W], ['height', Hh], ['rx', 2]].forEach(([k, v]) => r.setAttribute(k, v));
+    const t = document.createElementNS(NS, 'text'); t.setAttribute('x', x); t.setAttribute('y', y + 4); t.textContent = id; g.appendChild(t);
+    svg.removeChild(g); svg.appendChild(g);
+  }
+  const fixture = (x, y, hit) => { el('circle', { class: 'fx' + (hit ? ' hit' : ''), cx: x, cy: y, r: 6 }); el('path', { d: `M${x - 3} ${y} H${x + 3} M${x} ${y - 3} V${y + 3}`, stroke: hit ? '#ffa21f' : '#8a909a', 'stroke-width': 1 }); };
+  for (const id in FX) { fixture(FX[id][0], FX[id][1], false); el('text', { class: 'fxl', x: FX[id][0] + 14, y: FX[id][1] + 4 }, id); }
+  for (let i = 0; i < 12; i++) fixture(660 + (i % 6) * 17, 192 + Math.floor(i / 6) * 17, true);
+  el('text', { class: 'fxl', x: 660, y: 235 }, 'PAR-1…12 · critical in cue 22');
+  for (let i = 0; i < 6; i++) fixture(660 + i * 17, 326, false);
+  el('text', { class: 'fxl', x: 660, y: 346 }, 'MH-1…4 · STR-1…2');
+</script>
+</body>
+</html>
