@@ -8,6 +8,8 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "seed": "node src/seed/index.js",
+    "seed:arena": "node src/seed/index.js --arena",
+    "smoke": "node scripts/smoke.js",
     "test": "jest --runInBand",
     "test:cov": "jest --runInBand --coverage"
   },

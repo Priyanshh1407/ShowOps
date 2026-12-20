@@ -32,6 +32,48 @@ describe('blast radius preview', () => {
     expect((await Equipment.findById(ids['DIM-3'])).status).toBe('ok');
   });
 
+  it('FOH-CON freeze: SEV1, suggests FOH-CON-B, and withBackup shows no impact', async () => {
+    const { showId, ids } = await seedRig();
+
+    const res = await request(app)
+      .post(`/api/shows/${showId}/blast-radius/preview`)
+      .send({ equipmentId: ids['FOH-CON'], failureMode: 'freeze' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({
+      severity: 'SEV1',
+      nextAffectedCue: 10,
+      backupSuggested: 'FOH-CON-B',
+    });
+    expect(res.body.data.withBackup).toMatchObject({
+      affectedEquipment: [],
+      blockedCues: [],
+      degradedCues: [],
+      nextAffectedCue: null,
+    });
+  });
+
+  it('DIM-3 preview has no backup: backupSuggested and withBackup are null', async () => {
+    const { showId, ids } = await seedRig();
+
+    const res = await request(app)
+      .post(`/api/shows/${showId}/blast-radius/preview`)
+      .send({ equipmentId: ids['DIM-3'], failureMode: 'no_output' });
+
+    expect(res.body.data.backupSuggested).toBeNull();
+    expect(res.body.data.withBackup).toBeNull();
+  });
+
+  it('logging a FOH-CON incident stores backupSuggested in the snapshot', async () => {
+    const { showId, ids } = await seedRig();
+
+    const res = await logIncident(showId, { equipmentId: ids['FOH-CON'], failureMode: 'freeze' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.blastRadius.backupSuggested).toBe('FOH-CON-B');
+    expect(res.body.data.severity).toBe('SEV1');
+  });
+
   it('rejects equipment from another show with 422 CROSS_SHOW_REF', async () => {
     const { ids } = await seedRig();
     const other = await otherShow();

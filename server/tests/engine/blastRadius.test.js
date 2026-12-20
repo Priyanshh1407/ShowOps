@@ -157,6 +157,83 @@ describe('computeBlastRadius', () => {
     });
   });
 
+  describe('backup (rule 6)', () => {
+    it('#2 FOH-CON freeze at cue 10: SEV1, suggests FOH-CON-B, no impact with the backup', () => {
+      const result = run('FOH-CON', 10, 'freeze');
+
+      expect(result.blockedCues).toEqual([...range(10, 22), ...range(30, 40)]);
+      expect(result.degradedCues).toEqual(range(23, 29));
+      expect(result.nextAffectedCue).toBe(10);
+      expect(result.secondsUntilImpact).toBe(0);
+      expect(result.severity).toBe('SEV1');
+      expect(result.backupSuggested).toBe('FOH-CON-B');
+      expect(result.withBackup).toEqual({
+        affectedEquipment: [],
+        blockedCues: [],
+        degradedCues: [],
+        nextAffectedCue: null,
+        secondsUntilImpact: null,
+        severity: 'SEV3',
+      });
+      expect(result.reasons).toContain(
+        'Backup FOH-CON-B available: with backup, no cue is affected',
+      );
+    });
+
+    it('keeps the no-backup severity: the backup does not downgrade the incident', () => {
+      expect(run('FOH-CON', 10, 'freeze').severity).toBe('SEV1');
+      expect(run('FOH-CON', 10, 'overheat').severity).toBe('SEV1');
+    });
+
+    it('an item without a backup returns null for both fields', () => {
+      const result = run('DIM-3', 10, 'no_output');
+
+      expect(result.backupSuggested).toBeNull();
+      expect(result.withBackup).toBeNull();
+    });
+
+    it('no suggestion when a parent of the backup has failed', () => {
+      const rig = equipment.map((e) => (e.code === 'PD-2' ? { ...e, status: 'failed' } : e));
+      const result = computeBlastRadius({
+        equipment: rig,
+        cues,
+        failedId: 'FOH-CON',
+        currentCue: 10,
+        failureMode: 'freeze',
+      });
+
+      expect(result.backupSuggested).toBeNull();
+      expect(result.withBackup).toBeNull();
+    });
+
+    it('no suggestion when the backup itself has failed', () => {
+      const rig = equipment.map((e) => (e.code === 'FOH-CON-B' ? { ...e, status: 'failed' } : e));
+      const result = computeBlastRadius({
+        equipment: rig,
+        cues,
+        failedId: 'FOH-CON',
+        currentCue: 10,
+        failureMode: 'freeze',
+      });
+
+      expect(result.backupSuggested).toBeNull();
+    });
+
+    it('no suggestion when the backup is downstream of the failure (it would fail too)', () => {
+      // PD-2 feeds FOH-CON-B, so if PD-2 had a backup that was FOH-CON-B it would be affected.
+      const rig = equipment.map((e) => (e.code === 'PD-2' ? { ...e, backup: 'FOH-CON-B' } : e));
+      const result = computeBlastRadius({
+        equipment: rig,
+        cues,
+        failedId: 'PD-2',
+        currentCue: 10,
+        failureMode: 'power_loss',
+      });
+
+      expect(result.backupSuggested).toBeNull();
+    });
+  });
+
   describe('purity', () => {
     it('does not modify its inputs', () => {
       const deepFreeze = (o) => {

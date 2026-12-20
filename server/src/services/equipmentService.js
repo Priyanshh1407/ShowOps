@@ -48,6 +48,7 @@ async function getEquipmentOr404(id) {
 async function create(showId, body) {
   const show = await getShowOr404(showId);
   await assertRefsInShow(body.feeds, show._id, 'feeds');
+  if (body.backup) await assertRefsInShow([body.backup], show._id, 'backup');
   // A new item cannot close a loop: nothing feeds it yet. Duplicate code -> 11000 -> 409.
   return Equipment.create({ ...body, showId: show._id });
 }
@@ -76,6 +77,15 @@ async function update(id, body) {
     }
   }
 
+  if (body.backup) {
+    if (item._id.equals(body.backup)) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Validation failed', {
+        backup: ['An item cannot be its own backup'],
+      });
+    }
+    await assertRefsInShow([body.backup], item.showId, 'backup');
+  }
+
   if (body.type && !CUE_FIXTURE_TYPES.includes(body.type)) {
     const cue = await Cue.findOne({ fixtures: item._id }).lean();
     if (cue) {
@@ -89,19 +99,21 @@ async function update(id, body) {
   return item.save();
 }
 
-// Refused while a cue, another item's feeds or an open incident refers to it.
+// Refused while a cue, another item's feeds or backup, or an open incident refers to it.
 async function remove(id) {
   const item = await getEquipmentOr404(id);
-  const [cues, parents, openIncidents] = await Promise.all([
+  const [cues, parents, backupFor, openIncidents] = await Promise.all([
     Cue.find({ $or: [{ fixtures: item._id }, { criticalFixtures: item._id }] }, 'number').lean(),
     Equipment.find({ feeds: item._id }, 'code').lean(),
+    Equipment.find({ backup: item._id }, 'code').lean(),
     Incident.countDocuments({ equipmentId: item._id, status: { $in: OPEN_STATUSES } }),
   ]);
 
-  if (cues.length || parents.length || openIncidents) {
+  if (cues.length || parents.length || backupFor.length || openIncidents) {
     throw new AppError(409, 'IN_USE', `${item.code} is still referenced`, {
       cues: cues.map((c) => c.number).sort((a, b) => a - b),
       fedBy: parents.map((p) => p.code),
+      backupFor: backupFor.map((p) => p.code),
       openIncidents,
     });
   }

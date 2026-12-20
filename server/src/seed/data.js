@@ -23,7 +23,7 @@ const STR = range('STR', 2); // strobes
 const DIMMERS = range('DIM', 4);
 
 // 12 infrastructure items. `feeds` points downstream: what this item powers or drives.
-// FOH-CON's backup (FOH-CON-B) is added in Phase 4.
+// `backup` names a standby item (not a feed): FOH-CON-B can take over from FOH-CON.
 const INFRASTRUCTURE = [
   {
     code: 'PD-1',
@@ -45,6 +45,7 @@ const INFRASTRUCTURE = [
     type: 'console',
     department: 'lighting',
     feeds: ['DMX-U1', 'DMX-U2'],
+    backup: 'FOH-CON-B',
   },
   {
     code: 'FOH-CON-B',

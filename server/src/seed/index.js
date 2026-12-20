@@ -4,18 +4,16 @@ const Cue = require('../models/Cue');
 const Incident = require('../models/Incident');
 const Runbook = require('../models/Runbook');
 const { SHOW, EQUIPMENT, CUES, RUNBOOKS } = require('./data');
+const { buildArenaShow } = require('./arena');
 
-// Wipes the database and loads the seed show. Exported so the test suite can run
-// it against the in-memory DB; `npm run seed` runs it against MONGODB_URI.
-async function seedDatabase() {
-  await Promise.all([Show, Equipment, Cue, Incident, Runbook].map((m) => m.deleteMany({})));
-
-  const show = await Show.create({ ...SHOW, startedAt: new Date() });
+// Loads one show (plain data from seed/data.js or seed/arena.js) into the database.
+async function loadShow({ SHOW: showData, EQUIPMENT: items, CUES: cues }) {
+  const show = await Show.create({ ...showData, startedAt: new Date() });
 
   // Pass 1: create every item without feeds. `feeds` refers to items that may not
   // exist yet, so we first need all of them to have an _id.
   const created = await Equipment.insertMany(
-    EQUIPMENT.map(({ code, name, type, department }) => ({
+    items.map(({ code, name, type, department }) => ({
       showId: show._id,
       code,
       name,
@@ -30,18 +28,22 @@ async function seedDatabase() {
     return id;
   };
 
-  // Pass 2: now every code has an _id, so set feeds by resolving codes through the map.
+  // Pass 2: now every code has an _id, so set feeds and backup by resolving codes through the map.
   await Equipment.bulkWrite(
-    EQUIPMENT.filter((e) => e.feeds.length).map((e) => ({
-      updateOne: {
-        filter: { _id: resolve(e.code) },
-        update: { $set: { feeds: e.feeds.map(resolve) } },
-      },
-    })),
+    items
+      .filter((e) => e.feeds.length || e.backup)
+      .map((e) => ({
+        updateOne: {
+          filter: { _id: resolve(e.code) },
+          update: {
+            $set: { feeds: e.feeds.map(resolve), backup: e.backup ? resolve(e.backup) : null },
+          },
+        },
+      })),
   );
 
   await Cue.insertMany(
-    CUES.map((c) => ({
+    cues.map((c) => ({
       ...c,
       showId: show._id,
       fixtures: c.fixtures.map(resolve),
@@ -49,9 +51,37 @@ async function seedDatabase() {
     })),
   );
 
+  return { show, equipment: created.length, cues: cues.length };
+}
+
+// Wipes the database and loads the demo show. Exported so the test suite can run
+// it against the in-memory DB; `npm run seed` runs it against MONGODB_URI.
+async function seedDatabase() {
+  await Promise.all([Show, Equipment, Cue, Incident, Runbook].map((m) => m.deleteMany({})));
+
+  const { equipment, cues } = await loadShow({ SHOW, EQUIPMENT, CUES });
   await Runbook.insertMany(RUNBOOKS);
 
-  return { shows: 1, equipment: created.length, cues: CUES.length, runbooks: RUNBOOKS.length };
+  return { shows: 1, equipment, cues, runbooks: RUNBOOKS.length };
+}
+
+// Adds the arena-scale show next to whatever is already there (the demo show is kept).
+// Running it twice replaces the previous arena show instead of duplicating it.
+async function seedArena() {
+  const data = buildArenaShow();
+
+  const old = await Show.find({ name: data.SHOW.name }, '_id').lean();
+  const oldIds = old.map((s) => s._id);
+  await Promise.all(
+    [Equipment, Cue, Incident].map((m) => m.deleteMany({ showId: { $in: oldIds } })),
+  );
+  await Show.deleteMany({ _id: { $in: oldIds } });
+
+  const { show, equipment, cues } = await loadShow(data);
+  // Runbooks are global (one per equipment type and failure mode), so make sure they exist.
+  if (!(await Runbook.countDocuments())) await Runbook.insertMany(RUNBOOKS);
+
+  return { showId: String(show._id), equipment, cues };
 }
 
 async function main() {
@@ -59,10 +89,15 @@ async function main() {
   const { connectDB, disconnectDB } = require('../config/db');
   try {
     await connectDB(process.env.MONGODB_URI);
-    const c = await seedDatabase();
-    console.log(
-      `Seeded: ${c.shows} show, ${c.equipment} equipment, ${c.cues} cues, ${c.runbooks} runbooks`,
-    );
+    if (process.argv.includes('--arena')) {
+      const c = await seedArena();
+      console.log(`Added arena show: ${c.equipment} equipment, ${c.cues} cues`);
+    } else {
+      const c = await seedDatabase();
+      console.log(
+        `Seeded: ${c.shows} show, ${c.equipment} equipment, ${c.cues} cues, ${c.runbooks} runbooks`,
+      );
+    }
   } catch (err) {
     console.error('Seed failed:', err.message);
     process.exitCode = 1;
@@ -73,4 +108,4 @@ async function main() {
 
 if (require.main === module) main();
 
-module.exports = { seedDatabase };
+module.exports = { seedDatabase, seedArena };

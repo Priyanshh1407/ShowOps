@@ -132,6 +132,87 @@ describe('equipment API', () => {
     expect(res.body.error.details.fedBy).toEqual(expect.arrayContaining(['PD-1', 'DMX-U2']));
   });
 
+  it("DELETE of an item that is another item's backup returns 409 with backupFor", async () => {
+    const { ids } = await seedRig();
+
+    const res = await request(app).delete(`/api/equipment/${ids['FOH-CON-B']}`);
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('IN_USE');
+    expect(res.body.error.details.backupFor).toEqual(['FOH-CON']);
+    expect(await Equipment.findById(ids['FOH-CON-B'])).not.toBeNull();
+  });
+
+  it('PATCH sets and clears a backup; DELETE works once nothing points at it', async () => {
+    const { showId, ids } = await seedRig();
+    const spare = await request(app)
+      .post(`/api/shows/${showId}/equipment`)
+      .send(newItem({ code: 'DIM-5', type: 'dimmer' }));
+    const spareId = spare.body.data._id;
+
+    const set = await request(app)
+      .patch(`/api/equipment/${ids['DIM-3']}`)
+      .send({ backup: spareId });
+    const blocked = await request(app).delete(`/api/equipment/${spareId}`);
+    const cleared = await request(app)
+      .patch(`/api/equipment/${ids['DIM-3']}`)
+      .send({ backup: null });
+    const removed = await request(app).delete(`/api/equipment/${spareId}`);
+
+    expect(set.status).toBe(200);
+    expect(set.body.data.backup).toBe(spareId);
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.error.details.backupFor).toEqual(['DIM-3']);
+    expect(cleared.body.data.backup).toBeNull();
+    expect(removed.status).toBe(204);
+  });
+
+  it('PATCH with itself as backup returns 400 VALIDATION_ERROR on the backup field', async () => {
+    const { ids } = await seedRig();
+
+    const res = await request(app)
+      .patch(`/api/equipment/${ids['DIM-3']}`)
+      .send({ backup: ids['DIM-3'] });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(res.body.error.details.backup).toBeDefined();
+    expect((await Equipment.findById(ids['DIM-3'])).backup).toBeNull();
+  });
+
+  it('a backup from another show returns 422 CROSS_SHOW_REF on create and on update', async () => {
+    const { showId, ids } = await seedRig();
+    const other = await otherShow();
+    const foreign = await request(app)
+      .post(`/api/shows/${other._id}/equipment`)
+      .send(newItem({ code: 'X-1' }));
+    const foreignId = foreign.body.data._id;
+
+    const created = await request(app)
+      .post(`/api/shows/${showId}/equipment`)
+      .send(newItem({ backup: foreignId }));
+    const patched = await request(app)
+      .patch(`/api/equipment/${ids['DIM-3']}`)
+      .send({ backup: foreignId });
+
+    expect(created.status).toBe(422);
+    expect(created.body.error.code).toBe('CROSS_SHOW_REF');
+    expect(created.body.error.details.backup).toEqual([foreignId]);
+    expect(patched.status).toBe(422);
+    expect(patched.body.error.code).toBe('CROSS_SHOW_REF');
+  });
+
+  it('a backup id that does not exist returns 404 NOT_FOUND', async () => {
+    const { ids } = await seedRig();
+
+    const res = await request(app)
+      .patch(`/api/equipment/${ids['DIM-3']}`)
+      .send({ backup: UNUSED_ID });
+
+    expect(res.status).toBe(404);
+    expect(res.body.error.details.backup).toEqual([UNUSED_ID]);
+  });
+
   it('DELETE of an unused item returns 204', async () => {
     const { showId } = await seedRig();
     const created = await request(app).post(`/api/shows/${showId}/equipment`).send(newItem());

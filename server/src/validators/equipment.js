@@ -19,9 +19,14 @@ const fields = {
   type: z.enum(EQUIPMENT_TYPES),
   department: z.enum(DEPARTMENTS),
   feeds: z.array(objectId).max(200),
+  backup: objectId.nullable(), // null clears the backup
 };
 
-const createEquipment = z.object({ ...fields, feeds: fields.feeds.default([]) });
+const createEquipment = z.object({
+  ...fields,
+  feeds: fields.feeds.default([]),
+  backup: fields.backup.default(null),
+});
 
 // status is not editable here: only the incident lifecycle changes it.
 const updateEquipment = z

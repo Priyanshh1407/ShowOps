@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "concurrently -n server -c blue \"npm run dev -w server\"",
     "seed": "npm run seed -w server",
+    "seed:arena": "npm run seed:arena -w server",
+    "smoke": "npm run smoke -w server",
     "test": "npm test -w server",
     "lint": "eslint .",
     "format": "prettier --write ."

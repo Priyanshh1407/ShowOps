@@ -26,6 +26,15 @@ describe('seedDatabase', () => {
     expect(fed).toEqual(Array.from({ length: 12 }, (_, i) => `PAR-${i + 1}`).sort());
   });
 
+  it('resolves FOH-CON backup to FOH-CON-B and leaves every other backup null', async () => {
+    await seedDatabase();
+
+    const all = await Equipment.find().populate('backup', 'code');
+    const withBackup = all.filter((e) => e.backup).map((e) => [e.code, e.backup.code]);
+
+    expect(withBackup).toEqual([['FOH-CON', 'FOH-CON-B']]);
+  });
+
   it('links cue fixtures and critical fixtures to the same show', async () => {
     await seedDatabase();
     const show = await Show.findOne();

@@ -4,7 +4,8 @@ const { ObjectId } = mongoose.Schema.Types;
 
 // One node in the rig graph. `feeds` lives on the parent and points downstream,
 // because the blast-radius engine walks from the failed item towards the fixtures.
-// `backup` is added in Phase 4 (after the Code0 impact check).
+// `backup` is a standby item that can take over if this one fails. It is not a `feeds`
+// edge, so the cycle check and the downstream search never follow it.
 const equipmentSchema = new mongoose.Schema({
   showId: { type: ObjectId, ref: 'Show', required: true, index: true },
   code: { type: String, required: true }, // 'DIM-3', unique per show
@@ -16,6 +17,7 @@ const equipmentSchema = new mongoose.Schema({
   },
   department: { type: String, required: true, enum: ['lighting', 'sound', 'video', 'power'] },
   feeds: [{ type: ObjectId, ref: 'Equipment' }], // downstream items this one powers or drives
+  backup: { type: ObjectId, ref: 'Equipment', default: null },
   status: { type: String, enum: ['ok', 'failed'], default: 'ok' },
 });
 
