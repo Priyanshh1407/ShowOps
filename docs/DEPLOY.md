@@ -112,7 +112,7 @@ MONGODB_URI="$LIVE" npm run seed
 
 ## 7. Count the visits
 
-Vercel → your project → **Analytics** → **Enable**. The site already loads Vercel's tiny
+Vercel → your project → **Analytics** → **Enable**, then redeploy once. The site only adds Vercel's tiny
 anonymous counter in production builds: no cookies, nothing personal. Visits appear within a minute.
 Your own visits count too. Render → **Logs** also shows a `GET /api/shows` line whenever someone
 opens the site.
