@@ -1,0 +1,148 @@
+@import 'tailwindcss';
+
+/* Palette and type for the whole client. Colour is reserved for status. */
+@theme {
+  --color-ink: #0c0e10;
+  --color-panel: #131619;
+  --color-panel2: #191d21;
+  --color-rule: #262b31;
+  --color-faint: #4a515a;
+  --color-dim: #8a909a;
+  --color-paper: #ece6d8;
+  --color-crit: #ff4b4b;
+  --color-warn: #ffa21f;
+  --color-ok: #46c98a;
+  --color-info: #58a6ff;
+  --font-display: 'Big Shoulders Display', 'Barlow Condensed', Impact, sans-serif;
+  --font-body: 'IBM Plex Sans', system-ui, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.45;
+  color-scheme: dark;
+}
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A panel with printer's crop marks just outside each corner. */
+.panel {
+  position: relative;
+  background: var(--color-panel);
+  border: 1px solid var(--color-rule);
+  border-radius: 2px;
+  padding: 18px 20px;
+}
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  pointer-events: none;
+  --c: var(--color-faint);
+  background:
+    linear-gradient(var(--c), var(--c)) 0 0 / 9px 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) 0 0 / 1px 9px no-repeat,
+    linear-gradient(var(--c), var(--c)) 100% 0 / 9px 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) 100% 0 / 1px 9px no-repeat,
+    linear-gradient(var(--c), var(--c)) 0 100% / 9px 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) 0 100% / 1px 9px no-repeat,
+    linear-gradient(var(--c), var(--c)) 100% 100% / 9px 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) 100% 100% / 1px 9px no-repeat;
+}
+.eyebrow {
+  font: 500 11px var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-dim);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--color-info);
+  outline-offset: 2px;
+}
+
+/* Loader: a lighting cue chase. Ticks light one after another. */
+.chase {
+  display: flex;
+  gap: 3px;
+}
+.chase i {
+  display: block;
+  width: 6px;
+  height: 22px;
+  background: var(--color-paper);
+  opacity: 0.14;
+  animation: chase 1.3s steps(1, end) infinite;
+}
+.chase.sm i {
+  width: 3px;
+  height: 11px;
+}
+@keyframes chase {
+  0% {
+    opacity: 1;
+  }
+  12% {
+    opacity: 0.55;
+  }
+  30% {
+    opacity: 0.14;
+  }
+  100% {
+    opacity: 0.14;
+  }
+}
+.skeleton {
+  background: var(--color-panel2);
+  animation: dim 1.8s ease-in-out infinite;
+}
+@keyframes dim {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0.45;
+  }
+}
+.blink {
+  animation: blink 2.4s steps(2, jump-none) infinite;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.enter {
+  animation: fade-in 0.18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chase i {
+    animation: none;
+    opacity: 0.6;
+  }
+  .skeleton,
+  .blink,
+  .enter {
+    animation: none;
+  }
+}

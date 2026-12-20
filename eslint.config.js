@@ -14,5 +14,19 @@ module.exports = [
     files: ['server/tests/**/*.js'],
     languageOptions: { globals: { ...globals.node, ...globals.jest } },
   },
+  {
+    // React client: ES modules in the browser. Core ESLint cannot see JSX usage, so components
+    // (capitalised names) are exempt from no-unused-vars.
+    files: ['client/**/*.{js,jsx}'],
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: 'module',
+      globals: globals.browser,
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+    rules: {
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^[A-Z_]' }],
+    },
+  },
   prettier,
 ];

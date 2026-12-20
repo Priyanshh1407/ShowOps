@@ -4,16 +4,18 @@
   "private": true,
   "description": "Incident desk for live shows (MERN)",
   "workspaces": [
-    "server"
+    "server",
+    "client"
   ],
   "scripts": {
-    "dev": "concurrently -n server -c blue \"npm run dev -w server\"",
+    "dev": "concurrently -n server,client -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
     "seed": "npm run seed -w server",
     "seed:arena": "npm run seed:arena -w server",
     "smoke": "npm run smoke -w server",
     "test": "npm test -w server",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "build": "npm run build -w client"
   },
   "engines": {
     "node": ">=20"
