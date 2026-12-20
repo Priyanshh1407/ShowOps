@@ -3,18 +3,18 @@
 Phases 0–7 follow the build spec. Phase 8 (deploy) was added on top of it.
 Each phase ends with a commit on `main` so Code0's index stays current.
 
-| Phase                   | Status | Done when                                                                          |
-| ----------------------- | ------ | ---------------------------------------------------------------------------------- |
-| 0. Setup                | Done   | Monorepo, root scripts, ESLint + Prettier                                          |
-| 1. Foundations          | Done   | `/api/health` returns DB status, health test green                                 |
-| 2. Seed + engine        | Done   | Worked examples 1, 3, 4, 5, 6 green                                                |
-| 3. APIs + state machine | Done   | Lifecycle works through Supertest                                                  |
-| 4. Backup feature       | Done   | FOH-CON example shows backup (adds `backup` to Equipment)                          |
-| 4b. Arena-scale show    | Done   | Second seed show (~300 items, 150 cues) and a performance test                     |
-| 5. Frontend             | Done   | Demo script runs in the browser                                                    |
-| 6. Report + metrics     | Done   | Report matches hand calculation (fixed-time tests)                                 |
-| 7. Test, explain, ship  | Done   | README, BUGS.md, manual testing guide, in-app Guide, demo GIF, Code0 screenshots   |
-| 8. Deploy               | Ready  | Code done and rehearsed; accounts and URLs are the only steps left (see DEPLOY.md) |
+| Phase                   | Status | Done when                                                                        |
+| ----------------------- | ------ | -------------------------------------------------------------------------------- |
+| 0. Setup                | Done   | Monorepo, root scripts, ESLint + Prettier                                        |
+| 1. Foundations          | Done   | `/api/health` returns DB status, health test green                               |
+| 2. Seed + engine        | Done   | Worked examples 1, 3, 4, 5, 6 green                                              |
+| 3. APIs + state machine | Done   | Lifecycle works through Supertest                                                |
+| 4. Backup feature       | Done   | FOH-CON example shows backup (adds `backup` to Equipment)                        |
+| 4b. Arena-scale show    | Done   | Second seed show (~300 items, 150 cues) and a performance test                   |
+| 5. Frontend             | Done   | Demo script runs in the browser                                                  |
+| 6. Report + metrics     | Done   | Report matches hand calculation (fixed-time tests)                               |
+| 7. Test, explain, ship  | Done   | README, BUGS.md, manual testing guide, in-app Guide, demo GIF, Code0 screenshots |
+| 8. Deploy               | Done   | Live at https://showops-nine.vercel.app (API on Render, data on Atlas)           |
 
 ## Deviations from the spec's data model
 

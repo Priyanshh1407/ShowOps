@@ -6,7 +6,7 @@
 
 ![ShowOps dashboard with an open incident](docs/screenshots/dashboard.png)
 
-**[Demo GIF](docs/demo.gif)** · **[Quick start](#quick-start)** · **[Manual testing guide](docs/MANUAL_TESTING.md)** · **Live demo:** added after deployment ([Phase 8](docs/ROADMAP.md))
+**[Demo GIF](docs/demo.gif)** · **[Quick start](#quick-start)** · **[Manual testing guide](docs/MANUAL_TESTING.md)** · **[Live demo](https://showops-nine.vercel.app)** (the free server can take up to a minute to wake on the first visit)
 
 ## In plain English
 
