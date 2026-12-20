@@ -29,7 +29,7 @@ Review every entry and edit it into your own words before submitting. Only keep 
   matches a real `require` (7 service → engine imports, plus `incidentState.js → AppError.js`). Notably, this
   view does **not** draw the `blastRadius.js → cycle.js` edge that the services view inferred, so the two views
   disagree; the code agrees with this one.
-- **Outcome:** the layering holds. No code change. Commit: `<hash of the docs commit>`.
+- **Outcome:** the layering holds. No code change. Commit: `56ab389`.
 
 ### 2. CodeZero's feature naming ignored my model setting (friction, found and fixed)
 
@@ -90,4 +90,18 @@ Review every entry and edit it into your own words before submitting. Only keep 
   (only the two service files changed, unused requires removed, no require cycle); lint and Prettier clean.
 - **What surprised me:** Code0 committed the change itself, and swept my uncommitted docs files into the same
   commit with a `Co-authored-by: Code-Zero` trailer. I split it into a code commit and a docs commit before pushing.
-- **Outcome:** commit `<hash of the refactor commit>`.
+- **Outcome:** commit `80b7f02`.
+
+### 5. Client API check, dry run before the client existed (log #5 slot)
+
+- **What I asked** (Chat, Normal mode): "List every API call the client makes and check each against the server
+  routes and response shapes." Screenshots: [1](log5-dry-run-1.png), [2](log5-dry-run-2.png), [3](log5-dry-run-3.png).
+- **What it did:** it listed the files, searched for `fetch` and `axios`, and correctly reported that there are no client
+  calls yet, because `client/` only has a `.gitkeep`. It then checked `server/scripts/smoke.js` against the server
+  routes and response shapes instead, and the backup checks matched `equipmentService.js` and `blastRadius.js`.
+- **It corrected itself:** an earlier answer described the backup feature as not built yet; this one says commits
+  `80b7f02` and `118f027` have landed and that answer was out of date.
+- **Limit it admitted:** the cues and runbooks rows of its route table came from its endpoint index, not from reading
+  those route files, and it did not review the new engine logic in detail.
+- **Status:** no real finding, so this is not a counted entry. I will run the same question again after the incident
+  page is committed and pushed, and only keep it as an entry if it finds a real mismatch.
