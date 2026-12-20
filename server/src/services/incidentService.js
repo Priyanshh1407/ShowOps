@@ -1,12 +1,11 @@
 const Incident = require('../models/Incident');
 const Equipment = require('../models/Equipment');
-const Cue = require('../models/Cue');
 const Runbook = require('../models/Runbook');
 const AppError = require('../utils/AppError');
-const { computeBlastRadius } = require('../engine/blastRadius');
 const { transition, OPEN_STATUSES, TRANSITIONS } = require('../engine/incidentState');
 const { getShowOr404 } = require('./showService');
 const { assertRefsInShow } = require('./equipmentService');
+const { computeForShow } = require('./blastRadiusService');
 const runbookService = require('./runbookService');
 
 const SEVERITY_RANK = { SEV1: 0, SEV2: 1, SEV3: 2 };
@@ -36,16 +35,7 @@ async function create(showId, { equipmentId, failureMode, severity }) {
   }
 
   try {
-    const equipment = await Equipment.find({ showId: show._id }).lean();
-    const cues = await Cue.find({ showId: show._id }).lean();
-
-    const radius = computeBlastRadius({
-      equipment,
-      cues,
-      failedId: equipmentId,
-      currentCue: show.currentCue,
-      failureMode,
-    });
+    const radius = await computeForShow(show, { failedId: equipmentId, failureMode });
     const runbook = await runbookService.match(failed.type, failureMode);
     const finalSeverity = severity ?? radius.severity;
     const now = new Date();
