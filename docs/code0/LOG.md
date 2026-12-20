@@ -92,16 +92,24 @@ Review every entry and edit it into your own words before submitting. Only keep 
   commit with a `Co-authored-by: Code-Zero` trailer. I split it into a code commit and a docs commit before pushing.
 - **Outcome:** commit `80b7f02`.
 
-### 5. Client API check, dry run before the client existed (log #5 slot)
+### 5. Client API check (log #5)
 
-- **What I asked** (Chat, Normal mode): "List every API call the client makes and check each against the server
-  routes and response shapes." Screenshots: [1](log5-dry-run-1.png), [2](log5-dry-run-2.png), [3](log5-dry-run-3.png).
-- **What it did:** it listed the files, searched for `fetch` and `axios`, and correctly reported that there are no client
-  calls yet, because `client/` only has a `.gitkeep`. It then checked `server/scripts/smoke.js` against the server
-  routes and response shapes instead, and the backup checks matched `equipmentService.js` and `blastRadius.js`.
-- **It corrected itself:** an earlier answer described the backup feature as not built yet; this one says commits
-  `80b7f02` and `118f027` have landed and that answer was out of date.
-- **Limit it admitted:** the cues and runbooks rows of its route table came from its endpoint index, not from reading
-  those route files, and it did not review the new engine logic in detail.
-- **Status:** no real finding, so this is not a counted entry. I will run the same question again after the incident
-  page is committed and pushed, and only keep it as an entry if it finds a real mismatch.
+- **Dry run first:** I asked the question before the client existed. Code0 said there were no client calls (correct),
+  checked `server/scripts/smoke.js` against the routes instead, and corrected its own earlier answer about the backup
+  feature. Screenshots: [1](log5-dry-run-1.png), [2](log5-dry-run-2.png), [3](log5-dry-run-3.png).
+- **Real run** (Chat, Normal mode, after the client was pushed in `e627657`): "List every API call the client makes and
+  check each against the server routes and response shapes." Screenshots:
+  [1](log5-client-api-check-1.png), [2](log5-client-api-check-2.png), [3](log5-client-api-check-3.png).
+- **What it said:** 12 calls, all through `client/src/api.js`, each matched to its route, validator and the response
+  fields the UI reads, with no mismatch. It opened with a correction of its previous answer ("client/ was empty. That
+  was wrong"), because its first search ran before the push was indexed.
+- **What I verified myself:** a grep of `api.*` in the client finds exactly those 12 methods in use; `api.js` defines
+  five more that nothing calls yet (`health`, `createShow`, `createCue`, `updateCue`, `deleteCue`), as it said. The
+  response envelope and the 204 handling match `server/src/middleware/errorHandler.js` and the controllers.
+- **Two observations I kept, neither a contract break:** the dashboard polls four endpoints every 5 s and
+  `listCues` re-runs the blast-radius engine for every active incident each time, so its cost grows with open
+  incidents (fine at 42 or 150 cues; noted as a trade-off). And `getIncident` can return `equipment: null` for an
+  incident whose item was deleted after it resolved (the server only blocks deleting items with open incidents); the
+  incident page reads it with `?.`.
+- **Outcome:** a clean pass, so no code change. It is kept as an entry because it is evidence the layers line up, not
+  because it found a bug.
