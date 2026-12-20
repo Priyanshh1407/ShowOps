@@ -47,6 +47,20 @@ describe('arena show data', () => {
     }
   });
 
+  it('places every item on the plan and no two items share a spot within a zone', () => {
+    const seen = new Set();
+    for (const e of EQUIPMENT) {
+      expect(e.zone).toBeTruthy();
+      expect(e.position.x).toBeGreaterThanOrEqual(0);
+      expect(e.position.x).toBeLessThanOrEqual(100);
+      expect(e.position.y).toBeGreaterThanOrEqual(0);
+      expect(e.position.y).toBeLessThanOrEqual(100);
+      const key = `${e.zone}@${e.position.x},${e.position.y}`;
+      expect(seen.has(key)).toBe(false);
+      seen.add(key);
+    }
+  });
+
   it('has no feed loops anywhere in the rig', () => {
     expect(equipment.filter((e) => findCycle(equipment, e._id))).toEqual([]);
   });

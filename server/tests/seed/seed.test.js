@@ -35,6 +35,21 @@ describe('seedDatabase', () => {
     expect(withBackup).toEqual([['FOH-CON', 'FOH-CON-B']]);
   });
 
+  it('puts every item on the stage plan, inside the plan, with a zone', async () => {
+    await seedDatabase();
+
+    const all = await Equipment.find().lean();
+
+    expect(all.every((e) => e.zone)).toBe(true);
+    expect(
+      all.every(
+        (e) => e.position.x >= 0 && e.position.x <= 100 && e.position.y >= 0 && e.position.y <= 100,
+      ),
+    ).toBe(true);
+    expect(all.find((e) => e.code === 'FOH-CON').zone).toBe('FOH');
+    expect(all.find((e) => e.code === 'PAR-1').zone).toBe('Truss 2');
+  });
+
   it('links cue fixtures and critical fixtures to the same show', async () => {
     await seedDatabase();
     const show = await Show.findOne();

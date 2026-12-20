@@ -13,12 +13,14 @@ async function loadShow({ SHOW: showData, EQUIPMENT: items, CUES: cues }) {
   // Pass 1: create every item without feeds. `feeds` refers to items that may not
   // exist yet, so we first need all of them to have an _id.
   const created = await Equipment.insertMany(
-    items.map(({ code, name, type, department }) => ({
+    items.map(({ code, name, type, department, position, zone }) => ({
       showId: show._id,
       code,
       name,
       type,
       department,
+      position: position || null,
+      zone: zone || null,
     })),
   );
   const idByCode = new Map(created.map((e) => [e.code, e._id]));

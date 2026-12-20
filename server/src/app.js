@@ -8,6 +8,7 @@ const equipmentRoutes = require('./routes/equipment');
 const cueRoutes = require('./routes/cues');
 const runbookRoutes = require('./routes/runbooks');
 const incidentRoutes = require('./routes/incidents');
+const reportRoutes = require('./routes/report');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -20,7 +21,15 @@ if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 
 app.use('/api/health', healthRoutes);
 // Each router declares its full paths (e.g. /shows/:id/equipment and /equipment/:id).
-app.use('/api', showRoutes, equipmentRoutes, cueRoutes, runbookRoutes, incidentRoutes);
+app.use(
+  '/api',
+  showRoutes,
+  equipmentRoutes,
+  cueRoutes,
+  runbookRoutes,
+  incidentRoutes,
+  reportRoutes,
+);
 
 app.use(notFound);
 app.use(errorHandler);

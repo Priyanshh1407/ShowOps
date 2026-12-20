@@ -3,6 +3,8 @@
 // References (feeds, fixtures) are written as equipment codes; seed/index.js
 // turns them into ObjectIds.
 
+const { row, at, applyPlacement } = require('./placement');
+
 // range('PAR', 12) -> ['PAR-1', ..., 'PAR-12']
 const range = (prefix, count) => Array.from({ length: count }, (_, i) => `${prefix}-${i + 1}`);
 
@@ -94,7 +96,26 @@ const FIXTURES = [
   ...STR.map((c) => fixture(c, 'Strobe')),
 ];
 
-const EQUIPMENT = [...INFRASTRUCTURE, ...FIXTURES];
+// Where everything sits on the stage plan (see seed/placement.js for the coordinates).
+const PLACEMENT = {
+  ...at('PD-1', 3, 18, 'Stage right wing'),
+  ...at('PD-2', 97, 18, 'Stage left wing'),
+  ...at('DMX-U1', 3, 30, 'Stage right wing'),
+  ...at('DMX-U2', 97, 30, 'Stage left wing'),
+  ...at('FOH-CON', 46, 94, 'FOH'),
+  ...at('FOH-CON-B', 54, 94, 'FOH'),
+  ...row(DIMMERS, { y: 3, x0: 20, x1: 80, zone: 'Backstage' }),
+  ...at('LEDP-1', 92, 3, 'Backstage'),
+  ...at('LED-WALL', 50, 10, 'Upstage wall'),
+  ...row(CYC, { y: 14, x0: 22, x1: 78, zone: 'Cyc ground row' }),
+  ...row(MH, { y: 21, x0: 28, x1: 72, zone: 'Truss 1' }),
+  ...row(STR, { y: 21, x0: 12, x1: 88, zone: 'Truss 1' }),
+  ...row(PAR, { y: 31, x0: 8, x1: 92, zone: 'Truss 2' }),
+  ...row(FRT, { y: 42, x0: 25, x1: 75, zone: 'Front truss' }),
+  ...row(BLD, { y: 58, x0: 15, x1: 85, zone: 'Audience truss' }),
+};
+
+const EQUIPMENT = applyPlacement([...INFRASTRUCTURE, ...FIXTURES], PLACEMENT, 'demo show');
 
 // The cue table as ranges. `critical` can apply to a single cue inside a range
 // (cue 8, cue 35), so it is given per cue number.

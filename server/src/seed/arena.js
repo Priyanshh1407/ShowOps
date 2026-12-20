@@ -4,6 +4,8 @@
 //
 // Scale (a 12,000-seat arena tour): 346 rig items, 150 cues over 2 h 30 min.
 
+const { row, col, at, applyPlacement } = require('./placement');
+
 const range = (prefix, from, to) =>
   Array.from({ length: to - from + 1 }, (_, i) => `${prefix}-${from + i}`);
 
@@ -27,6 +29,56 @@ function makeRandom(seed) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+// Where everything sits on the plan: six moving-head trusses, three wash trusses, a strobe truss,
+// PAR rows upstage and on the downstage lip, line arrays either side, racks backstage and in the wings.
+function buildPlacement() {
+  const MH = range('MH', 1, 120);
+  const WSH = range('WSH', 1, 60);
+  const PAR = range('PAR', 1, 80);
+  const AMP = range('AMP', 1, 24);
+  const placement = {
+    ...at('LEDW-1', 50, 9.6, 'Upstage wall'),
+    ...at('LEDW-2', 9, 16, 'Stage right screen'),
+    ...at('LEDW-3', 91, 16, 'Stage left screen'),
+    ...at('LEDW-4', 50, 64, 'Delay screen'),
+    ...row(range('STR', 1, 24), { y: 47, x0: 10, x1: 90, zone: 'Strobe truss' }),
+    ...row(PAR.slice(0, 40), { y: 11.8, x0: 10, x1: 90, zone: 'Upstage floor row' }),
+    ...row(PAR.slice(40), { y: 50.6, x0: 4, x1: 96, zone: 'Downstage lip' }),
+    ...at('PD-1', 3.2, 12, 'Stage right wing'),
+    ...at('PD-2', 3.2, 18, 'Stage right wing'),
+    ...at('PD-3', 96.8, 12, 'Stage left wing'),
+    ...at('PD-4', 96.8, 18, 'Stage left wing'),
+    ...at('PD-5', 6, 6.4, 'Backstage'),
+    ...at('PD-6', 94, 6.4, 'Backstage'),
+    ...at('PD-7', 3.2, 46, 'Sound wing'),
+    ...at('FOH-CON', 44, 94, 'FOH'),
+    ...at('FOH-CON-B', 52, 94, 'FOH'),
+    ...at('VID-SRV', 60, 94, 'FOH'),
+    ...at('AUD-FOH', 36, 94, 'FOH'),
+    ...at('AUD-MON', 95.4, 46, 'Monitor world'),
+    ...row(range('DIM', 1, 10), { y: 2.2, x0: 8, x1: 92, zone: 'Backstage' }),
+    ...row(range('LEDP', 1, 4), { y: 6.4, x0: 24, x1: 76, zone: 'Backstage' }),
+    ...col(range('DMX', 1, 4), { x: 3.2, y0: 24, y1: 38, zone: 'Stage right wing' }),
+    ...col(range('DMX', 5, 8), { x: 96.8, y0: 24, y1: 38, zone: 'Stage left wing' }),
+    ...col(AMP.slice(0, 12), { x: 0.9, y0: 9, y1: 49, zone: 'Stage right array' }),
+    ...col(AMP.slice(12), { x: 99.1, y0: 9, y1: 49, zone: 'Stage left array' }),
+  };
+  // Moving heads and washes: one truss per 20 fixtures, spread across the stage.
+  [14.5, 20.5, 26.5, 32.5, 38.5, 44].forEach((y, i) =>
+    Object.assign(
+      placement,
+      row(MH.slice(i * 20, i * 20 + 20), { y, x0: 10, x1: 90, zone: `Truss ${i + 1}` }),
+    ),
+  );
+  [17.5, 29.5, 41].forEach((y, i) =>
+    Object.assign(
+      placement,
+      row(WSH.slice(i * 20, i * 20 + 20), { y, x0: 12.1, x1: 88.1, zone: `Wash truss ${i + 1}` }),
+    ),
+  );
+  return placement;
 }
 
 function buildEquipment() {
@@ -105,7 +157,7 @@ function buildEquipment() {
     ...range('LEDW', 1, 4).map((code, i) => item(code, `LED wall ${i + 1}`, 'led_wall', 'video')),
   ];
 
-  return [...infrastructure, ...fixtures];
+  return applyPlacement([...infrastructure, ...fixtures], buildPlacement(), 'arena show');
 }
 
 function buildCues() {

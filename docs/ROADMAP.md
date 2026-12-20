@@ -11,10 +11,17 @@ Each phase ends with a commit on `main` so Code0's index stays current.
 | 3. APIs + state machine | Done   | Lifecycle works through Supertest                              |
 | 4. Backup feature       | Done   | FOH-CON example shows backup (adds `backup` to Equipment)      |
 | 4b. Arena-scale show    | Done   | Second seed show (~300 items, 150 cues) and a performance test |
-| 5. Frontend             | Next   | Demo script runs in the browser                                |
-| 6. Report + metrics     |        | Report matches hand calculation                                |
+| 5. Frontend             | Done   | Demo script runs in the browser                                |
+| 6. Report + metrics     | Done   | Report matches hand calculation (fixed-time tests)             |
 | 7. Test, explain, ship  |        | README, screenshots, submission                                |
 | 8. Deploy               |        | Public demo URL works from a fresh browser                     |
+
+## Deviations from the spec's data model
+
+Both are additive and optional, so the spec's examples and tests are unaffected. Mention them in the README.
+
+- `Incident.blastRadius.reasons[]`: the engine's plain-language lines are kept in the incident snapshot, so the incident page and report show what the crew saw.
+- `Equipment.position { x, y }` and `Equipment.zone`: where an item sits on the stage plan (x 0-100 across, y 0-100 from the back wall to FOH) and what it hangs on ("Truss 2", "FOH"). Both default to `null`. They feed the Stage plan page only; the blast-radius engine ignores them.
 
 ## Phase 8 — Deploy
 

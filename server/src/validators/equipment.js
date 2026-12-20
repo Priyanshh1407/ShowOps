@@ -20,12 +20,19 @@ const fields = {
   department: z.enum(DEPARTMENTS),
   feeds: z.array(objectId).max(200),
   backup: objectId.nullable(), // null clears the backup
+  position: z
+    .object({ x: z.number().min(0).max(100), y: z.number().min(0).max(100) })
+    .strict()
+    .nullable(), // null takes the item off the stage plan
+  zone: z.string().trim().min(1).max(60).nullable(),
 };
 
 const createEquipment = z.object({
   ...fields,
   feeds: fields.feeds.default([]),
   backup: fields.backup.default(null),
+  position: fields.position.default(null),
+  zone: fields.zone.default(null),
 });
 
 // status is not editable here: only the incident lifecycle changes it.

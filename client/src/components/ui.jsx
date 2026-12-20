@@ -35,7 +35,7 @@ export function Btn({
 
 const SEV_COLOR = { SEV1: 'text-crit', SEV2: 'text-warn', SEV3: 'text-info' };
 export function SeverityBadge({ severity, size = 'md' }) {
-  const px = size === 'lg' ? 'text-5xl' : 'text-3xl';
+  const px = size === 'lg' ? 'text-5xl' : size === 'sm' ? 'text-lg' : 'text-3xl';
   return (
     <span
       className={`font-display font-extrabold leading-none tracking-wide ${px} ${SEV_COLOR[severity]}`}
@@ -55,9 +55,18 @@ export function Tape({ department }) {
   );
 }
 
+const CHIP_TONE = {
+  blocked: 'border-crit/60 text-crit',
+  failed: 'border-crit/60 text-crit',
+  degraded: 'border-warn/60 text-warn',
+  live: 'border-crit/60 text-crit',
+  safe: 'border-rule text-dim',
+};
 export function StatusChip({ status }) {
   return (
-    <span className="num rounded-[2px] border border-rule px-1.5 py-px text-xs text-dim">
+    <span
+      className={`num rounded-[2px] border px-1.5 py-px text-xs ${CHIP_TONE[status] || 'border-rule text-dim'}`}
+    >
       {status}
     </span>
   );

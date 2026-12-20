@@ -7,7 +7,7 @@ import { FAILURE_MODES, defaultMode } from '../lib.js';
 
 const byCode = (a, b) => a.code.localeCompare(b.code, undefined, { numeric: true });
 
-function Preview({ state }) {
+export function Preview({ state }) {
   if (state.idle)
     return <p className="text-sm text-dim">Pick the failed item to see what it takes down.</p>;
   if (state.loading)
@@ -64,10 +64,18 @@ function Preview({ state }) {
   );
 }
 
-export default function LogIncidentModal({ show, equipment, onClose, onCreated }) {
+export default function LogIncidentModal({
+  show,
+  equipment,
+  initialEquipmentId = null,
+  onClose,
+  onCreated,
+}) {
   const [filter, setFilter] = useState('');
-  const [equipmentId, setEquipmentId] = useState(null);
-  const [mode, setMode] = useState('no_output');
+  const [equipmentId, setEquipmentId] = useState(initialEquipmentId);
+  const [mode, setMode] = useState(() =>
+    defaultMode(equipment.find((e) => e._id === initialEquipmentId)?.type),
+  );
   const [preview, setPreview] = useState({ idle: true });
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);

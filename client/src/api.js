@@ -57,6 +57,7 @@ export const api = {
   deleteCue: (id) => request('DELETE', `/cues/${id}`),
 
   preview: (showId, body) => send('POST', `/shows/${showId}/blast-radius/preview`, body),
+  getReport: (showId) => get(`/shows/${showId}/report`),
   listIncidents: (showId) => get(`/shows/${showId}/incidents`),
   createIncident: (showId, body) => send('POST', `/shows/${showId}/incidents`, body),
   getIncident: (id) => get(`/incidents/${id}`),

@@ -3,3 +3,4 @@ coverage
 dist
 package-lock.json
 SPEC.pdf
+docs/design

@@ -213,6 +213,53 @@ describe('equipment API', () => {
     expect(res.body.error.details.backup).toEqual([UNUSED_ID]);
   });
 
+  it('PATCH moves an item on the plan, and null takes it off', async () => {
+    const { ids } = await seedRig();
+    const url = `/api/equipment/${ids['PAR-1']}`;
+
+    const moved = await request(app)
+      .patch(url)
+      .send({ position: { x: 12.5, y: 40 }, zone: 'Truss 3' });
+    const cleared = await request(app).patch(url).send({ position: null, zone: null });
+
+    expect(moved.status).toBe(200);
+    expect(moved.body.data).toMatchObject({ position: { x: 12.5, y: 40 }, zone: 'Truss 3' });
+    expect(cleared.body.data.position).toBeNull();
+    expect(cleared.body.data.zone).toBeNull();
+  });
+
+  it('PATCH rejects a position outside the plan and a zone that is too long', async () => {
+    const { ids } = await seedRig();
+    const url = `/api/equipment/${ids['PAR-1']}`;
+
+    const outside = await request(app)
+      .patch(url)
+      .send({ position: { x: 101, y: 5 } });
+    const partial = await request(app)
+      .patch(url)
+      .send({ position: { x: 5 } });
+    const longZone = await request(app)
+      .patch(url)
+      .send({ zone: 'x'.repeat(61) });
+
+    expect(outside.status).toBe(400);
+    expect(outside.body.error.details['position.x']).toBeDefined();
+    expect(partial.status).toBe(400);
+    expect(longZone.status).toBe(400);
+  });
+
+  it('POST creates an unplaced item by default and accepts a position', async () => {
+    const { showId } = await seedRig();
+
+    const plain = await request(app).post(`/api/shows/${showId}/equipment`).send(newItem());
+    const placed = await request(app)
+      .post(`/api/shows/${showId}/equipment`)
+      .send(newItem({ code: 'PAR-14', position: { x: 50, y: 31 }, zone: 'Truss 2' }));
+
+    expect(plain.body.data.position).toBeNull();
+    expect(placed.body.data.position).toEqual({ x: 50, y: 31 });
+  });
+
   it('DELETE of an unused item returns 204', async () => {
     const { showId } = await seedRig();
     const created = await request(app).post(`/api/shows/${showId}/equipment`).send(newItem());
